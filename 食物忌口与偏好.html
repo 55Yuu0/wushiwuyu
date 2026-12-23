@@ -1,0 +1,3072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>食物忌口与偏好</title>
+<style>
+  :root{
+    --bg1:#faf8f4; --bg2:#f0ece3; --card:#fff; --text:#2c2a27; --muted:#8a857c;
+    --line:#e6e1d8; --accent:#d97706; --avoid:#c0392b; --avoid-bg:#fdeceb;
+    --prefer:#2e7d5b; --prefer-bg:#e8f5ee; --warn:#d97706; --warn-bg:#fff5e6;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{
+    margin:0; padding:22px 14px 80px; min-height:100vh;
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color:var(--text); background:linear-gradient(160deg, var(--bg1), var(--bg2));
+    background-attachment:fixed; -webkit-font-smoothing:antialiased;
+  }
+  .app{ max-width:860px; margin:0 auto; }
+  .header{ margin-bottom:16px; }
+  .header h1{ margin:0; font-size:25px; letter-spacing:.5px; font-weight:800; }
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:20px; box-shadow:0 4px 20px rgba(120,105,80,.07);
+  }
+  .profile-bar{
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    margin-bottom:12px; padding-bottom:12px; border-bottom:1px dashed var(--line);
+  }
+  .profile-tabs{ display:flex; gap:6px; flex-wrap:wrap; flex:1 1 auto; min-width:0; }
+  .profile-tab{
+    display:inline-flex; align-items:center; gap:6px; border:1.5px solid var(--line);
+    background:#fbfaf7; color:#6f6a61; padding:7px 12px; border-radius:999px;
+    font-family:inherit; font-size:13px; font-weight:700; cursor:pointer;
+    transition:all .16s; white-space:nowrap; min-height:34px;
+  }
+  .profile-tab:hover{ border-color:#cfc7b9; background:#fffdf9; }
+  .profile-tab.active{
+    background:#2c2a27; border-color:#2c2a27; color:#fff;
+    box-shadow:0 3px 10px rgba(44,42,39,.2);
+  }
+  .profile-tab .p-count{
+    font-size:11px; font-weight:800; padding:1px 6px; border-radius:999px;
+    background:rgba(0,0,0,.07); color:inherit; opacity:.85;
+  }
+  .profile-tab.active .p-count{ background:rgba(255,255,255,.2); }
+  .mini-btn{
+    border:1.5px solid var(--line); background:#fff; color:var(--muted);
+    padding:7px 12px; border-radius:999px; font-family:inherit; font-size:12.5px;
+    font-weight:700; cursor:pointer; transition:all .16s; white-space:nowrap;
+    min-height:34px;
+  }
+  .mini-btn:hover{ border-color:#cfc7b9; color:var(--text); background:#fffdf9; }
+  .mini-btn.danger:hover{ border-color:var(--avoid); color:var(--avoid); background:var(--avoid-bg); }
+  .mini-btn.accent{ border-color:#e6c9a3; color:#b4660a; background:#fffaf2; }
+  .mini-btn.accent:hover{ border-color:var(--accent); color:#9a5708; background:#fff5e6; }
+  .type-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px; }
+  .type-label{ font-size:12px; font-weight:800; letter-spacing:.6px; color:var(--muted); }
+  .seg{ display:flex; gap:4px; background:#f1ede5; padding:4px; border-radius:12px; }
+  .seg button{
+    border:0; background:transparent; padding:9px 22px; border-radius:9px;
+    font-family:inherit; font-size:14.5px; font-weight:800; color:var(--muted);
+    cursor:pointer; white-space:nowrap; transition:all .18s; min-height:38px;
+  }
+  .seg button.active[data-type="avoid"]{ background:#fff; color:var(--avoid); box-shadow:0 1px 4px rgba(0,0,0,.1); }
+  .seg button.active[data-type="prefer"]{ background:#fff; color:var(--prefer); box-shadow:0 1px 4px rgba(0,0,0,.1); }
+  .picker-tools{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
+  .search-box{ flex:1 1 200px; position:relative; min-width:0; }
+  .search-box input{
+    width:100%; padding:9px 34px 9px 12px; font-size:14px; font-family:inherit;
+    color:var(--text); background:#fbfaf7; border:1.5px solid var(--line);
+    border-radius:10px; outline:none; transition:border-color .18s, box-shadow .18s;
+    min-height:38px;
+  }
+  .search-box input:focus{ border-color:var(--accent); background:#fff; box-shadow:0 0 0 3px rgba(217,119,6,.12); }
+  .search-clear{
+    position:absolute; right:6px; top:50%; transform:translateY(-50%);
+    width:26px; height:26px; border:0; border-radius:7px; background:transparent;
+    color:#b3aca0; cursor:pointer; font-size:12px; display:none;
+  }
+  .search-clear.show{ display:block; }
+  .search-clear:hover{ background:#f1ede5; color:var(--text); }
+  .toggle-chip{
+    display:inline-flex; align-items:center; gap:6px; padding:8px 12px;
+    border:1.5px solid var(--line); border-radius:10px; background:#fff;
+    font-size:12.5px; font-weight:700; color:#6f6a61; cursor:pointer;
+    user-select:none; white-space:nowrap; min-height:38px;
+  }
+  .toggle-chip input{ accent-color:var(--accent); width:15px; height:15px; margin:0; cursor:pointer; }
+  .picker-wrap{
+    border:1.5px solid var(--line); border-radius:14px; background:#fbfaf7;
+    max-height:420px; overflow-y:auto; padding:12px 14px 14px; margin-bottom:14px;
+    transition:border-color .2s; -webkit-overflow-scrolling:touch;
+  }
+  .picker-wrap::-webkit-scrollbar{ width:8px; }
+  .picker-wrap::-webkit-scrollbar-thumb{ background:#ddd5c8; border-radius:8px; }
+  .picker-wrap.shake{ animation:shake .35s; border-color:var(--avoid); }
+  @keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  .food-group{ margin-bottom:16px; }
+  .food-group:last-child{ margin-bottom:0; }
+  .food-group-head{
+    position:sticky; top:-12px; z-index:3; background:#fbfaf7;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:6px 2px 7px; margin:0 0 8px;
+  }
+  .group-toggle{
+    display:inline-flex; align-items:center; gap:5px; border:0; background:transparent;
+    padding:0; font-family:inherit; font-size:12px; font-weight:800; letter-spacing:1px;
+    color:#a09889; cursor:pointer; min-height:30px;
+  }
+  .group-toggle .arrow{
+    display:inline-block; width:12px; text-align:center;
+    transition:transform .18s; color:#b8b0a3;
+  }
+  .food-group.collapsed .group-toggle .arrow{ transform:rotate(-90deg); }
+  .food-group.collapsed .chips{ display:none; }
+  .food-group.collapsed .group-empty-tip{ display:none; }
+  .group-actions{ display:inline-flex; align-items:center; gap:5px; }
+  .group-count{ font-size:11px; font-weight:700; color:#b0a89a; white-space:nowrap; }
+  .group-all-btn, .group-edit-btn{
+    border:1px solid #e3ddd3; background:#fff; color:#8a857c;
+    padding:4px 9px; border-radius:7px; font-family:inherit; font-size:11px;
+    font-weight:700; cursor:pointer; transition:all .15s; white-space:nowrap;
+    min-height:28px;
+  }
+  .group-all-btn:hover{ border-color:var(--accent); color:var(--accent); }
+  .group-all-btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .group-edit-btn:hover{ border-color:var(--prefer); color:var(--prefer); }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .group-empty-tip{ font-size:12.5px; color:var(--muted); padding:8px 2px 4px; }
+  .chip{
+    position:relative; border:1.5px solid var(--line); background:#fff;
+    color:#5b564d; padding:8px 15px; border-radius:999px; font-family:inherit;
+    font-size:13.5px; font-weight:600; cursor:pointer; transition:all .16s;
+    user-select:none; white-space:nowrap; min-height:38px;
+  }
+  .chip:hover{ border-color:#cfc7b9; background:#fffdf9; }
+  .chip.selected{ color:#fff; border-color:transparent; box-shadow:0 3px 10px rgba(0,0,0,.14); }
+  .picker-wrap[data-type="avoid"] .chip.selected{ background:linear-gradient(135deg,#d95141,#c0392b); }
+  .picker-wrap[data-type="prefer"] .chip.selected{ background:linear-gradient(135deg,#3a9a71,#2e7d5b); }
+  .chip.in-list{ border-style:dashed; color:#a9a296; background:#f7f4ee; }
+  .chip.in-list::after{ content:"✓"; margin-left:4px; font-size:11px; font-weight:800; opacity:.65; }
+  .chip.in-list.selected{ color:#fff; border-style:solid; }
+  .chip.in-list.selected::after{ opacity:.9; }
+  .picker-empty{ padding:28px 10px; text-align:center; font-size:13px; color:var(--muted); }
+  .note-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; }
+  .field{ display:flex; flex-direction:column; }
+  .field.grow{ flex:1 1 200px; min-width:0; }
+  .field label{
+    font-size:11.5px; font-weight:700; letter-spacing:.6px; color:var(--muted);
+    margin-bottom:6px; padding-left:2px;
+  }
+  select, .profile-input{
+    width:100%; padding:11px 13px; font-size:14.5px; font-family:inherit;
+    color:var(--text); background:#fbfaf7; border:1.5px solid var(--line);
+    border-radius:11px; outline:none; transition:border-color .18s, box-shadow .18s;
+    min-height:42px;
+  }
+  select{
+    appearance:none; -webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238a857c' d='M6 8 0 0h12z'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 13px center; padding-right:34px;
+    cursor:pointer;
+  }
+  select:focus, .profile-input:focus{
+    border-color:var(--accent); background:#fff; box-shadow:0 0 0 3px rgba(217,119,6,.12);
+  }
+  .primary{
+    padding:13px 18px; border:0; border-radius:12px;
+    background:linear-gradient(135deg,#e08a2a,#d97706); color:#fff;
+    font-family:inherit; font-size:14.5px; font-weight:800; letter-spacing:.5px;
+    cursor:pointer; transition:transform .12s, box-shadow .18s, filter .18s;
+    box-shadow:0 4px 14px rgba(217,119,6,.3); white-space:nowrap; flex:0 0 auto;
+    min-height:46px;
+  }
+  .primary:hover{ filter:brightness(1.06); box-shadow:0 6px 18px rgba(217,119,6,.36); }
+  .primary:active{ transform:scale(.98); }
+  .finish{
+    padding:13px 18px; border:0; border-radius:12px;
+    background:linear-gradient(135deg,#3a9a71,#2e7d5b); color:#fff;
+    font-family:inherit; font-size:14.5px; font-weight:800; letter-spacing:.5px;
+    cursor:pointer; transition:transform .12s, box-shadow .18s, filter .18s;
+    box-shadow:0 4px 14px rgba(46,125,91,.3); white-space:nowrap; flex:0 0 auto;
+    min-height:46px;
+  }
+  .finish:hover{ filter:brightness(1.06); box-shadow:0 6px 18px rgba(46,125,91,.36); }
+  .finish:active{ transform:scale(.98); }
+  .selected-hint{ margin:12px 2px 0; font-size:12.5px; color:var(--muted); letter-spacing:.3px; }
+  .selected-hint b{ color:var(--text); font-weight:800; }
+  .toolbar{
+    display:flex; justify-content:space-between; align-items:center; gap:12px;
+    flex-wrap:wrap; margin:24px 0 4px;
+  }
+  .filters{ display:flex; gap:6px; }
+  .filter-btn{
+    border:1.5px solid var(--line); background:#fff; color:var(--muted);
+    padding:8px 16px; border-radius:999px; font-family:inherit; font-size:13.5px;
+    font-weight:700; cursor:pointer; transition:all .18s; min-height:36px;
+  }
+  .filter-btn:hover{ border-color:#d3ccc0; color:var(--text); }
+  .filter-btn.active{ background:var(--text); border-color:var(--text); color:#fff; }
+  .actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .ghost{
+    border:1.5px solid var(--line); background:#fff; color:var(--muted);
+    padding:8px 14px; border-radius:999px; font-family:inherit; font-size:13.5px;
+    font-weight:600; cursor:pointer; transition:all .18s; white-space:nowrap;
+    min-height:36px;
+  }
+  .ghost:hover{ border-color:#d3ccc0; color:var(--text); }
+  .ghost.export{ border-color:#e6c9a3; color:#b4660a; background:#fffaf2; }
+  .ghost.export:hover{ border-color:var(--accent); color:#9a5708; background:#fff5e6; }
+  .ghost.danger:hover{ border-color:var(--avoid); color:var(--avoid); background:var(--avoid-bg); }
+  .stats{
+    font-size:12.5px; color:var(--muted); margin:14px 2px 0;
+    letter-spacing:.3px; line-height:1.6;
+  }
+  .stats b{ font-weight:800; }
+  .stats .c-avoid{ color:var(--avoid); }
+  .stats .c-prefer{ color:var(--prefer); }
+  .group{ margin-top:22px; }
+  .group-head{ display:flex; align-items:center; gap:8px; margin-bottom:11px; padding-left:2px; }
+  .group-head h2{ margin:0; font-size:14.5px; font-weight:800; letter-spacing:1px; }
+  .dot{ width:9px; height:9px; border-radius:50%; }
+  .dot.avoid{ background:var(--avoid); }
+  .dot.prefer{ background:var(--prefer); }
+  .count{
+    font-size:11.5px; font-weight:800; color:var(--muted);
+    background:#f1ede5; padding:1px 9px; border-radius:999px;
+  }
+  .list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+  .item{
+    position:relative; background:#fff; border:1px solid var(--line);
+    border-left-width:4px; border-radius:14px; padding:14px 76px 14px 16px;
+    transition:box-shadow .18s; animation:pop .22s ease;
+  }
+  @keyframes pop{ from{opacity:0;transform:translateY(-6px)} to{opacity:1;transform:translateY(0)} }
+  .item:hover{ box-shadow:0 5px 18px rgba(120,105,80,.1); }
+  .item.avoid{ border-left-color:var(--avoid); background:linear-gradient(90deg,var(--avoid-bg) 0%,#fff 55%); }
+  .item.prefer{ border-left-color:var(--prefer); background:linear-gradient(90deg,var(--prefer-bg) 0%,#fff 55%); }
+  .item.severe{ border-color:#efb4ae; border-left-color:var(--avoid); box-shadow:0 0 0 2px rgba(192,57,43,.08); }
+  .item-head{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+  .item-name{ font-size:15.5px; font-weight:800; letter-spacing:.3px; }
+  .item.avoid .item-name{ color:var(--avoid); }
+  .item.prefer .item-name{ color:var(--prefer); }
+  .tag{
+    font-size:11px; font-weight:700; padding:2px 9px; border-radius:999px;
+    background:rgba(0,0,0,.05); color:var(--muted); letter-spacing:.3px;
+  }
+  .tag.severe-tag{ background:var(--avoid); color:#fff; }
+  .tag.moderate-tag{ background:var(--warn); color:#fff; }
+  .item-note{
+    margin:9px 0 0; padding:8px 11px; font-size:13px; line-height:1.65;
+    color:#6f6a61; background:#faf8f4; border:1px dashed #e8e3d9;
+    border-radius:9px; word-break:break-word;
+  }
+  .item-note::before{
+    content:"备注"; display:inline-block; margin-right:7px;
+    padding:1px 6px; font-size:10.5px; font-weight:800; letter-spacing:.5px;
+    color:#a09889; background:#efeae0; border-radius:5px; vertical-align:1px;
+  }
+  .item-btns{ position:absolute; top:11px; right:11px; display:flex; gap:4px; }
+  .item-btns button{
+    width:30px; height:30px; border:0; border-radius:8px; background:transparent;
+    color:#c0b9ad; font-size:13px; line-height:1; cursor:pointer; transition:all .15s;
+  }
+  .item-btns .edit-btn:hover{ background:#fff5e6; color:var(--accent); }
+  .item-btns .del-btn:hover{ background:var(--avoid-bg); color:var(--avoid); }
+  .empty{
+    margin-top:22px; padding:46px 20px; text-align:center; color:var(--muted);
+    font-size:14px; background:#fbfaf7; border:1.5px dashed var(--line);
+    border-radius:16px;
+  }
+  .empty .emoji{ display:block; font-size:34px; margin-bottom:10px; opacity:.75; }
+  .modal-mask{
+    position:fixed; inset:0; background:rgba(35,30,24,.48); display:flex;
+    align-items:center; justify-content:center; padding:16px; z-index:120;
+    opacity:0; visibility:hidden; transition:opacity .2s, visibility .2s;
+  }
+  .modal-mask.show{ opacity:1; visibility:visible; }
+  .modal{
+    width:100%; max-width:600px; max-height:min(88vh, calc(100dvh - 32px));
+    background:#fff; border-radius:20px; padding:18px;
+    box-shadow:0 18px 50px rgba(0,0,0,.25);
+    display:flex; flex-direction:column; overflow:hidden;
+    transform:translateY(10px) scale(.98); transition:transform .2s;
+  }
+  .modal-mask.show .modal{ transform:translateY(0) scale(1); }
+  .modal-head{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:12px; margin-bottom:10px; flex:0 0 auto;
+  }
+  .modal-head h3{ margin:0; font-size:17px; font-weight:800; letter-spacing:.4px; }
+  .modal-close{
+    width:36px; height:36px; border:0; border-radius:10px; background:#f5f1ea;
+    color:#8a857c; font-size:15px; cursor:pointer; flex:0 0 auto;
+  }
+  .modal-close:hover{ background:#ece6dc; color:var(--text); }
+  .modal-tip{ margin:0 0 12px; font-size:12.5px; color:var(--muted); line-height:1.6; flex:0 0 auto; }
+  .export-body{ overflow-y:auto; padding-right:2px; flex:1 1 auto; min-height:0; }
+  .export-body::-webkit-scrollbar{ width:7px; }
+  .export-body::-webkit-scrollbar-thumb{ background:#ddd5c8; border-radius:8px; }
+  .scope-seg{
+    display:inline-flex; gap:4px; background:#f1ede5; padding:4px;
+    border-radius:11px; margin-bottom:14px;
+  }
+  .scope-seg button{
+    border:0; background:transparent; padding:7px 14px; border-radius:8px;
+    font-family:inherit; font-size:13px; font-weight:800; color:var(--muted);
+    cursor:pointer; transition:all .16s;
+  }
+  .scope-seg button.active{ background:#fff; color:var(--text); box-shadow:0 1px 4px rgba(0,0,0,.1); }
+  .export-section{
+    margin-bottom:16px; padding-bottom:14px; border-bottom:1px dashed var(--line);
+  }
+  .export-section:last-child{ border-bottom:0; margin-bottom:0; padding-bottom:0; }
+  .export-section-title{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    margin:0 0 9px; font-size:13px; font-weight:800; letter-spacing:.4px; color:var(--text);
+  }
+  .export-section-title small{ font-weight:600; color:var(--muted); font-size:11.5px; letter-spacing:0; }
+  .takeout-box{
+    width:100%; min-height:60px; padding:10px 12px;
+    border:1.5px solid var(--line); border-radius:11px; background:#fbfaf7;
+    color:var(--text); font-size:13.5px; line-height:1.65; font-family:inherit;
+    resize:none; outline:none;
+  }
+  #exportText{
+    width:100%; min-height:150px; padding:12px 13px;
+    border:1.5px solid var(--line); border-radius:12px; background:#fbfaf7;
+    color:var(--text); font-size:13px; line-height:1.7;
+    font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+    outline:none; resize:vertical; -webkit-user-select:text; user-select:text;
+  }
+  .card-preview{ display:flex; flex-direction:column; gap:12px; }
+  .card-page{
+    border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#faf8f4;
+  }
+  .card-page img{ display:block; width:100%; height:auto; }
+  .card-page-bar{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px 10px; background:#fff; border-top:1px solid var(--line);
+    font-size:12px; color:var(--muted);
+  }
+  .card-page-bar button{
+    border:1px solid var(--line); background:#fff; color:var(--text);
+    padding:5px 10px; border-radius:7px; font-family:inherit; font-size:11.5px;
+    font-weight:700; cursor:pointer; min-height:30px;
+  }
+  .modal-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .m-btn{
+    flex:1 1 110px; padding:10px 12px; border:1.5px solid var(--line);
+    border-radius:11px; background:#fff; color:var(--text); font-family:inherit;
+    font-size:13px; font-weight:700; cursor:pointer; transition:all .16s;
+    white-space:nowrap; min-height:42px;
+  }
+  .m-btn:hover{ border-color:#cfc7b9; background:#fffdf9; }
+  .m-btn.primary{
+    border:0; background:linear-gradient(135deg,#e08a2a,#d97706); color:#fff;
+    box-shadow:0 3px 10px rgba(217,119,6,.28);
+  }
+  .m-btn.primary:hover{ filter:brightness(1.05); }
+  .preset-chips{ display:flex; flex-wrap:wrap; gap:7px; margin-bottom:12px; }
+  .preset-chip{
+    border:1.5px solid var(--line); background:#fbfaf7; color:#5b564d;
+    padding:7px 13px; border-radius:999px; font-family:inherit; font-size:13px;
+    font-weight:600; cursor:pointer; min-height:34px;
+  }
+  .preset-chip:hover{ border-color:var(--accent); color:var(--accent); background:#fffaf2; }
+  .custom-food-box{ margin-top:12px; border-top:1px dashed var(--line); padding-top:12px; }
+  .custom-food-title{
+    font-size:11.5px; font-weight:800; letter-spacing:.5px;
+    color:var(--muted); margin:0 0 8px;
+  }
+  .custom-food-list{
+    display:flex; flex-direction:column; gap:7px; max-height:150px; overflow-y:auto;
+  }
+  .custom-food-row{
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:7px 10px; background:#fbfaf7; border:1px solid var(--line);
+    border-radius:9px; font-size:13px; font-weight:600; color:#5b564d;
+  }
+  .custom-food-row .cf-name{
+    flex:1 1 auto; min-width:0; overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap;
+  }
+  .cf-mini{
+    border:1px solid var(--line); background:#fff; color:var(--muted);
+    padding:4px 8px; border-radius:6px; font-family:inherit;
+    font-size:11.5px; font-weight:700; cursor:pointer; min-height:26px;
+  }
+  .cf-mini:hover{ border-color:var(--accent); color:var(--accent); }
+  .cf-mini.danger:hover{ border-color:var(--avoid); color:var(--avoid); background:var(--avoid-bg); }
+  .custom-food-empty{ font-size:12px; color:var(--muted); padding:6px 2px; }
+  .cat-manage-row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  .cat-manage-row .m-btn{ flex:1 1 100px; padding:8px 10px; font-size:12.5px; }
+
+  .template-list{
+    display:flex; flex-direction:column; gap:8px;
+    flex:1 1 auto; min-height:0; overflow-y:auto;
+    padding-right:2px; -webkit-overflow-scrolling:touch;
+  }
+  .template-list::-webkit-scrollbar{ width:6px; }
+  .template-list::-webkit-scrollbar-thumb{ background:#ddd5c8; border-radius:8px; }
+  .template-row{
+    display:flex; align-items:flex-start; justify-content:space-between; gap:10px;
+    padding:11px 13px; background:#fbfaf7; border:1.5px solid var(--line);
+    border-radius:11px; cursor:pointer; transition:all .16s; flex:0 0 auto;
+  }
+  .template-row:hover{ border-color:var(--accent); background:#fffaf2; }
+  .template-info{ flex:1 1 auto; min-width:0; }
+  .template-title-row{
+    display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:4px;
+  }
+  .template-name{ font-size:14px; font-weight:800; color:var(--text); }
+  .template-count{
+    font-size:10.5px; font-weight:800; color:var(--muted);
+    background:#f1ede5; padding:1px 7px; border-radius:999px; white-space:nowrap;
+  }
+  .template-desc{
+    font-size:11.5px; color:var(--muted); line-height:1.55;
+    word-break:break-word;
+  }
+  .template-apply{
+    flex:0 0 auto; padding:6px 11px; border-radius:8px;
+    background:var(--text); color:#fff; font-size:12px; font-weight:700;
+    white-space:nowrap; align-self:flex-start; margin-top:1px;
+  }
+
+  .toast-wrap{
+    position:fixed; left:50%; bottom:30px; transform:translate(-50%, 20px);
+    display:flex; align-items:center; gap:10px; padding:10px 16px;
+    background:#2c2a27; color:#fff; font-size:13.5px; font-weight:600;
+    border-radius:999px; box-shadow:0 8px 24px rgba(0,0,0,.22);
+    opacity:0; pointer-events:none; transition:opacity .25s, transform .25s;
+    z-index:150; max-width:92vw;
+  }
+  .toast-wrap.show{ opacity:1; transform:translate(-50%, 0); pointer-events:auto; }
+  .toast-msg{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:60vw; }
+  .toast-action{
+    border:0; background:rgba(255,255,255,.18); color:#fff; padding:5px 12px;
+    border-radius:999px; font-family:inherit; font-size:12.5px; font-weight:800;
+    cursor:pointer; white-space:nowrap; flex:0 0 auto;
+  }
+  .toast-action:hover{ background:rgba(255,255,255,.28); }
+  @media (max-width:560px){
+    body{ padding:18px 12px 90px; }
+    .header h1{ font-size:21px; }
+    .card{ padding:16px; border-radius:16px; }
+    .profile-bar{ gap:6px; }
+    .type-row{ gap:8px; }
+    .seg button{ padding:9px 16px; font-size:13.5px; }
+    .picker-wrap{ max-height:360px; padding:10px 12px; }
+    .food-group-head{ top:-10px; }
+    .chip{ padding:7px 12px; font-size:13px; }
+    .note-row{ flex-direction:column; align-items:stretch; }
+    .primary,.finish{ width:100%; }
+    .toolbar{ justify-content:center; }
+    .item{ padding:12px 76px 12px 14px; }
+    .modal{
+      padding:15px; border-radius:16px;
+      max-height:calc(100dvh - 24px);
+    }
+    #exportText{ min-height:130px; }
+    .m-btn{ flex:1 1 45%; }
+    .template-row{ padding:10px 11px; gap:8px; }
+    .template-apply{ padding:6px 10px; font-size:11.5px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="header">
+    <h1>食物忌口与偏好</h1>
+  </header>
+
+  <section class="card">
+    <div class="profile-bar">
+      <span class="type-label">档案</span>
+      <div class="profile-tabs" id="profileTabs"></div>
+      <button type="button" class="mini-btn" id="addProfileBtn">＋ 新增</button>
+      <button type="button" class="mini-btn" id="renameProfileBtn">重命名</button>
+      <button type="button" class="mini-btn danger" id="deleteProfileBtn">删除</button>
+    </div>
+
+    <div class="type-row">
+      <span class="type-label">类型</span>
+      <div class="seg" id="seg">
+        <button type="button" data-type="avoid" class="active">忌口</button>
+        <button type="button" data-type="prefer">偏好</button>
+      </div>
+    </div>
+
+    <div class="picker-tools">
+      <div class="search-box">
+        <input id="foodSearch" type="text" placeholder="搜索食物、分类或别名，如：番茄 / 拉面" autocomplete="off">
+        <button type="button" class="search-clear" id="searchClear" title="清空搜索">✕</button>
+      </div>
+      <label class="toggle-chip">
+        <input type="checkbox" id="onlyUnselected">
+        仅看未选
+      </label>
+      <button type="button" class="mini-btn" id="collapseAllBtn">全部折叠</button>
+      <button type="button" class="mini-btn accent" id="templateBtn">📋 模板</button>
+      <button type="button" class="mini-btn accent" id="addCategoryBtn">＋ 新增大类</button>
+    </div>
+
+    <div class="picker-wrap" id="pickerWrap" data-type="avoid">
+      <div id="picker"></div>
+    </div>
+
+    <div class="note-row">
+      <div class="field grow">
+        <label for="noteSel">备注 / 严重程度</label>
+        <select id="noteSel"></select>
+      </div>
+      <button id="addBtn" class="primary">添加所选（0）</button>
+      <button id="finishBtn" class="finish">完成并导出</button>
+    </div>
+
+    <p class="selected-hint" id="selectedHint">已选 <b>0</b> 项</p>
+  </section>
+
+  <div class="toolbar">
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">全部</button>
+      <button class="filter-btn" data-filter="avoid">忌口</button>
+      <button class="filter-btn" data-filter="prefer">偏好</button>
+    </div>
+    <div class="actions">
+      <button id="takeoutBtn" class="ghost">复制外卖备注</button>
+      <button id="exportBtn" class="ghost export">导出 / 图片卡片</button>
+      <button id="backupBtn" class="ghost">备份 / 恢复</button>
+      <button id="clearBtn" class="ghost danger">清空当前</button>
+    </div>
+  </div>
+
+  <p class="stats" id="stats"></p>
+  <div id="list"></div>
+</div>
+
+<!-- 导出弹窗 -->
+<div class="modal-mask" id="exportModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="导出清单">
+    <div class="modal-head">
+      <h3>导出清单</h3>
+      <button class="modal-close" id="modalClose" title="关闭">✕</button>
+    </div>
+
+    <div class="export-body">
+      <div class="scope-seg" id="scopeSeg">
+        <button type="button" data-scope="current" class="active">当前档案</button>
+        <button type="button" data-scope="all">全部档案</button>
+      </div>
+
+      <div class="export-section">
+        <div class="export-section-title">
+          <span>图片卡片</span>
+          <small>长按图片保存，或点击下载</small>
+        </div>
+        <div class="modal-actions" style="margin-top:0;margin-bottom:10px;">
+          <button class="m-btn primary" id="genCardBtn">生成图片卡片</button>
+          <button class="m-btn" id="genEmergencyBtn">生成紧急卡</button>
+          <button class="m-btn" id="downloadAllCardsBtn">下载全部图片</button>
+        </div>
+        <div class="card-preview" id="cardPreview"></div>
+      </div>
+
+      <div class="export-section">
+        <div class="export-section-title">
+          <span>外卖备注（分层短句）</span>
+          <small>严重过敏优先，适合粘贴到备注</small>
+        </div>
+        <textarea id="takeoutText" class="takeout-box" readonly></textarea>
+        <div class="modal-actions">
+          <button class="m-btn primary" id="modalCopyTakeout">一键复制外卖备注</button>
+        </div>
+      </div>
+
+      <div class="export-section">
+        <div class="export-section-title">
+          <span>文本 / 表格导出</span>
+          <small>可复制或下载文件</small>
+        </div>
+        <textarea id="exportText" readonly></textarea>
+        <div class="modal-actions">
+          <button class="m-btn primary" id="modalCopy">复制文本</button>
+          <button class="m-btn" id="modalDownloadTxt">下载 .txt</button>
+          <button class="m-btn" id="modalDownloadCsv">下载 .csv</button>
+          <button class="m-btn" id="modalShare">系统分享</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 档案编辑弹窗 -->
+<div class="modal-mask" id="profileModal" aria-hidden="true">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h3 id="profileModalTitle">新增档案</h3>
+      <button class="modal-close" id="profileModalClose" title="关闭">✕</button>
+    </div>
+    <p class="modal-tip">可快速选择预设，或填写自定义档案名称。</p>
+    <div class="preset-chips" id="presetChips"></div>
+    <input id="profileNameInput" class="profile-input" type="text" maxlength="10" placeholder="输入档案名称，例如：宝宝、爸妈…">
+    <div class="modal-actions">
+      <button class="m-btn" id="profileCancelBtn">取消</button>
+      <button class="m-btn primary" id="profileSaveBtn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 分类编辑 / 新增食物弹窗 -->
+<div class="modal-mask" id="foodModal" aria-hidden="true">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-head">
+      <h3 id="foodModalTitle">编辑分类食物</h3>
+      <button class="modal-close" id="foodModalClose" title="关闭">✕</button>
+    </div>
+    <p class="modal-tip" id="foodModalTip">可往该分类新增食物，也可以修改或删除自定义食物。</p>
+
+    <div class="cat-manage-row" id="catManageRow" style="display:none;">
+      <button type="button" class="m-btn" id="renameCatBtn">重命名大类</button>
+      <button type="button" class="m-btn" id="moveCatUpBtn">上移</button>
+      <button type="button" class="m-btn" id="moveCatDownBtn">下移</button>
+      <button type="button" class="m-btn" id="deleteCatBtn" style="color:var(--avoid);border-color:#f0c6c1;">删除大类</button>
+    </div>
+
+    <div class="field" style="margin-bottom:10px;">
+      <label for="foodNameInput">食物名称</label>
+      <input id="foodNameInput" class="profile-input" type="text" maxlength="16" placeholder="例如：烤冷面、冬阴功…">
+    </div>
+
+    <div class="field" style="margin-bottom:12px;">
+      <label for="foodCatSelect">所属分类</label>
+      <select id="foodCatSelect"></select>
+    </div>
+
+    <div class="custom-food-box">
+      <p class="custom-food-title" id="customFoodTitle">该分类下的自定义食物</p>
+      <div class="custom-food-list" id="customFoodList"></div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="m-btn" id="foodCancelBtn">取消</button>
+      <button class="m-btn primary" id="foodSaveBtn">保存新增</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新增大类 / 重命名大类弹窗 -->
+<div class="modal-mask" id="catModal" aria-hidden="true">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h3 id="catModalTitle">新增食物大类</h3>
+      <button class="modal-close" id="catModalClose" title="关闭">✕</button>
+    </div>
+    <p class="modal-tip" id="catModalTip">添加后会在食物选择区生成一个新的大类，可继续点「✎ 编辑」往里面加食物。</p>
+    <div class="field" style="margin-bottom:12px;">
+      <label for="catNameInput">大类名称</label>
+      <input id="catNameInput" class="profile-input" type="text" maxlength="12" placeholder="例如：火锅食材、烘焙、日本料理…">
+    </div>
+    <div class="modal-actions">
+      <button class="m-btn" id="catCancelBtn">取消</button>
+      <button class="m-btn primary" id="catSaveBtn">保存大类</button>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑记录弹窗 -->
+<div class="modal-mask" id="editItemModal" aria-hidden="true">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h3>编辑记录</h3>
+      <button class="modal-close" id="editItemClose" title="关闭">✕</button>
+    </div>
+    <p class="modal-tip" id="editItemName">食物名称</p>
+
+    <div class="field" style="margin-bottom:10px;">
+      <label>类型</label>
+      <div class="seg" id="editItemSeg" style="width:fit-content;">
+        <button type="button" data-type="avoid">忌口</button>
+        <button type="button" data-type="prefer">偏好</button>
+      </div>
+    </div>
+
+    <div class="field" style="margin-bottom:12px;">
+      <label for="editItemNote">备注 / 严重程度</label>
+      <select id="editItemNote"></select>
+    </div>
+
+    <div class="modal-actions">
+      <button class="m-btn" id="editItemCancel">取消</button>
+      <button class="m-btn primary" id="editItemSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 模板弹窗 -->
+<div class="modal-mask" id="templateModal" aria-hidden="true">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-head">
+      <h3>饮食模板</h3>
+      <button class="modal-close" id="templateModalClose" title="关闭">✕</button>
+    </div>
+    <p class="modal-tip">选择模板后，会把相关食物作为「忌口」批量加入当前档案（已存在的会跳过），可再手动调整。</p>
+    <div class="template-list" id="templateList"></div>
+  </div>
+</div>
+
+<!-- 备份弹窗 -->
+<div class="modal-mask" id="backupModal" aria-hidden="true">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h3>备份 / 恢复</h3>
+      <button class="modal-close" id="backupModalClose" title="关闭">✕</button>
+    </div>
+    <p class="modal-tip">备份文件包含：全部档案、自定义食物、自定义大类。恢复时可选「合并」或「覆盖」。</p>
+    <div class="modal-actions">
+      <button class="m-btn primary" id="backupExportBtn">下载备份 .json</button>
+    </div>
+    <div class="modal-actions">
+      <button class="m-btn" id="backupImportMergeBtn">导入并合并</button>
+      <button class="m-btn" id="backupImportReplaceBtn">导入并覆盖</button>
+    </div>
+    <input type="file" id="backupFileInput" accept=".json,application/json" style="display:none;">
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast">
+  <span class="toast-msg" id="toastMsg"></span>
+  <button type="button" class="toast-action" id="toastAction" style="display:none;">撤销</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORAGE_KEY = 'diet-preference-v4';
+  var OLD_KEY_V3 = 'diet-preference-choice-v3';
+  var OLD_KEY_V2 = 'diet-preference-choice-v2';
+
+  var FOODS = [
+    { name:'兰州拉面', cat:'面食 / 主食' },
+    { name:'日式拉面', cat:'面食 / 主食' },
+    { name:'意大利面', cat:'面食 / 主食' },
+    { name:'乌冬面', cat:'面食 / 主食' },
+    { name:'荞麦面', cat:'面食 / 主食' },
+    { name:'武汉热干面', cat:'面食 / 主食' },
+    { name:'重庆小面', cat:'面食 / 主食' },
+    { name:'炸酱面', cat:'面食 / 主食' },
+    { name:'刀削面', cat:'面食 / 主食' },
+    { name:'烩面', cat:'面食 / 主食' },
+    { name:'阳春面', cat:'面食 / 主食' },
+    { name:'方便面', cat:'面食 / 主食' },
+    { name:'手擀面', cat:'面食 / 主食' },
+    { name:'米粉', cat:'面食 / 主食' },
+    { name:'螺蛳粉', cat:'面食 / 主食' },
+    { name:'桂林米粉', cat:'面食 / 主食' },
+    { name:'过桥米线', cat:'面食 / 主食' },
+    { name:'河粉', cat:'面食 / 主食' },
+    { name:'肠粉', cat:'面食 / 主食' },
+    { name:'凉皮', cat:'面食 / 主食' },
+    { name:'饺子', cat:'面食 / 主食' },
+    { name:'包子', cat:'面食 / 主食' },
+    { name:'馒头', cat:'面食 / 主食' },
+    { name:'花卷', cat:'面食 / 主食' },
+    { name:'煎饼', cat:'面食 / 主食' },
+    { name:'手抓饼', cat:'面食 / 主食' },
+    { name:'油条', cat:'面食 / 主食' },
+    { name:'面包', cat:'面食 / 主食' },
+    { name:'吐司', cat:'面食 / 主食' },
+    { name:'贝果', cat:'面食 / 主食' },
+    { name:'可颂', cat:'面食 / 主食' },
+    { name:'披萨', cat:'面食 / 主食' },
+    { name:'汉堡', cat:'面食 / 主食' },
+    { name:'三明治', cat:'面食 / 主食' },
+    { name:'大米饭', cat:'面食 / 主食' },
+    { name:'糯米饭', cat:'面食 / 主食' },
+    { name:'炒饭', cat:'面食 / 主食' },
+    { name:'粥', cat:'面食 / 主食' },
+    { name:'小米粥', cat:'面食 / 主食' },
+    { name:'燕麦', cat:'面食 / 主食' },
+    { name:'玉米', cat:'面食 / 主食' },
+    { name:'红薯', cat:'面食 / 主食' },
+    { name:'土豆', cat:'面食 / 主食' },
+    { name:'藜麦', cat:'面食 / 主食' },
+
+    { name:'猪肉', cat:'肉类' },
+    { name:'五花肉', cat:'肉类' },
+    { name:'排骨', cat:'肉类' },
+    { name:'猪蹄', cat:'肉类' },
+    { name:'猪肝', cat:'肉类' },
+    { name:'猪肚', cat:'肉类' },
+    { name:'牛肉', cat:'肉类' },
+    { name:'牛腩', cat:'肉类' },
+    { name:'牛筋', cat:'肉类' },
+    { name:'牛肚', cat:'肉类' },
+    { name:'羊肉', cat:'肉类' },
+    { name:'羊排', cat:'肉类' },
+    { name:'鸡肉', cat:'肉类' },
+    { name:'鸡翅', cat:'肉类' },
+    { name:'鸡爪', cat:'肉类' },
+    { name:'鸡胸肉', cat:'肉类' },
+    { name:'鸭肉', cat:'肉类' },
+    { name:'鸭脖', cat:'肉类' },
+    { name:'鸭血', cat:'肉类' },
+    { name:'鹅肉', cat:'肉类' },
+    { name:'动物内脏', cat:'肉类' },
+    { name:'火腿', cat:'肉类' },
+    { name:'香肠', cat:'肉类' },
+    { name:'培根', cat:'肉类' },
+    { name:'腊肉', cat:'肉类' },
+    { name:'午餐肉', cat:'肉类' },
+    { name:'肉松', cat:'肉类' },
+
+    { name:'虾', cat:'海鲜水产' },
+    { name:'龙虾', cat:'海鲜水产' },
+    { name:'蟹', cat:'海鲜水产' },
+    { name:'大闸蟹', cat:'海鲜水产' },
+    { name:'贝类', cat:'海鲜水产' },
+    { name:'生蚝', cat:'海鲜水产' },
+    { name:'扇贝', cat:'海鲜水产' },
+    { name:'蛤蜊', cat:'海鲜水产' },
+    { name:'鱼', cat:'海鲜水产' },
+    { name:'三文鱼', cat:'海鲜水产' },
+    { name:'金枪鱼', cat:'海鲜水产' },
+    { name:'带鱼', cat:'海鲜水产' },
+    { name:'鲫鱼', cat:'海鲜水产' },
+    { name:'海带', cat:'海鲜水产' },
+    { name:'紫菜', cat:'海鲜水产' },
+    { name:'鱿鱼', cat:'海鲜水产' },
+    { name:'章鱼', cat:'海鲜水产' },
+    { name:'海参', cat:'海鲜水产' },
+    { name:'鱼丸', cat:'海鲜水产' },
+    { name:'虾滑', cat:'海鲜水产' },
+
+    { name:'香菜', cat:'蔬菜' },
+    { name:'葱', cat:'蔬菜' },
+    { name:'姜', cat:'蔬菜' },
+    { name:'蒜', cat:'蔬菜' },
+    { name:'韭菜', cat:'蔬菜' },
+    { name:'芹菜', cat:'蔬菜' },
+    { name:'洋葱', cat:'蔬菜' },
+    { name:'辣椒', cat:'蔬菜' },
+    { name:'西红柿', cat:'蔬菜' },
+    { name:'茄子', cat:'蔬菜' },
+    { name:'胡萝卜', cat:'蔬菜' },
+    { name:'蘑菇', cat:'蔬菜' },
+    { name:'香菇', cat:'蔬菜' },
+    { name:'金针菇', cat:'蔬菜' },
+    { name:'木耳', cat:'蔬菜' },
+    { name:'山药', cat:'蔬菜' },
+    { name:'莲藕', cat:'蔬菜' },
+    { name:'竹笋', cat:'蔬菜' },
+    { name:'西兰花', cat:'蔬菜' },
+    { name:'花菜', cat:'蔬菜' },
+    { name:'黄瓜', cat:'蔬菜' },
+    { name:'冬瓜', cat:'蔬菜' },
+    { name:'苦瓜', cat:'蔬菜' },
+    { name:'南瓜', cat:'蔬菜' },
+    { name:'豆芽', cat:'蔬菜' },
+    { name:'四季豆', cat:'蔬菜' },
+    { name:'豌豆', cat:'蔬菜' },
+    { name:'菠菜', cat:'蔬菜' },
+    { name:'生菜', cat:'蔬菜' },
+    { name:'白菜', cat:'蔬菜' },
+    { name:'包菜', cat:'蔬菜' },
+    { name:'空心菜', cat:'蔬菜' },
+    { name:'油麦菜', cat:'蔬菜' },
+    { name:'香椿', cat:'蔬菜' },
+    { name:'折耳根', cat:'蔬菜' },
+    { name:'秋葵', cat:'蔬菜' },
+    { name:'芦笋', cat:'蔬菜' },
+
+    { name:'豆腐', cat:'豆制品' },
+    { name:'豆干', cat:'豆制品' },
+    { name:'腐竹', cat:'豆制品' },
+    { name:'豆浆', cat:'豆制品' },
+    { name:'豆皮', cat:'豆制品' },
+    { name:'臭豆腐', cat:'豆制品' },
+    { name:'毛豆', cat:'豆制品' },
+    { name:'纳豆', cat:'豆制品' },
+    { name:'素鸡', cat:'豆制品' },
+
+    { name:'牛奶', cat:'乳制品' },
+    { name:'奶酪', cat:'乳制品' },
+    { name:'酸奶', cat:'乳制品' },
+    { name:'黄油', cat:'乳制品' },
+    { name:'奶油', cat:'乳制品' },
+    { name:'炼乳', cat:'乳制品' },
+    { name:'奶粉', cat:'乳制品' },
+    { name:'芝士', cat:'乳制品' },
+
+    { name:'鸡蛋', cat:'蛋类' },
+    { name:'鸭蛋', cat:'蛋类' },
+    { name:'鹌鹑蛋', cat:'蛋类' },
+    { name:'皮蛋', cat:'蛋类' },
+    { name:'咸蛋', cat:'蛋类' },
+    { name:'蛋黄酱', cat:'蛋类' },
+
+    { name:'芒果', cat:'水果' },
+    { name:'菠萝', cat:'水果' },
+    { name:'猕猴桃', cat:'水果' },
+    { name:'桃子', cat:'水果' },
+    { name:'草莓', cat:'水果' },
+    { name:'榴莲', cat:'水果' },
+    { name:'苹果', cat:'水果' },
+    { name:'香蕉', cat:'水果' },
+    { name:'橙子', cat:'水果' },
+    { name:'柚子', cat:'水果' },
+    { name:'葡萄', cat:'水果' },
+    { name:'西瓜', cat:'水果' },
+    { name:'哈密瓜', cat:'水果' },
+    { name:'荔枝', cat:'水果' },
+    { name:'龙眼', cat:'水果' },
+    { name:'樱桃', cat:'水果' },
+    { name:'蓝莓', cat:'水果' },
+    { name:'柠檬', cat:'水果' },
+    { name:'牛油果', cat:'水果' },
+    { name:'椰子', cat:'水果' },
+    { name:'石榴', cat:'水果' },
+    { name:'柿子', cat:'水果' },
+    { name:'山楂', cat:'水果' },
+    { name:'杨梅', cat:'水果' },
+    { name:'枇杷', cat:'水果' },
+
+    { name:'花生', cat:'坚果豆类' },
+    { name:'核桃', cat:'坚果豆类' },
+    { name:'腰果', cat:'坚果豆类' },
+    { name:'杏仁', cat:'坚果豆类' },
+    { name:'芝麻', cat:'坚果豆类' },
+    { name:'瓜子', cat:'坚果豆类' },
+    { name:'松子', cat:'坚果豆类' },
+    { name:'榛子', cat:'坚果豆类' },
+    { name:'开心果', cat:'坚果豆类' },
+    { name:'夏威夷果', cat:'坚果豆类' },
+    { name:'大豆', cat:'坚果豆类' },
+    { name:'红豆', cat:'坚果豆类' },
+    { name:'绿豆', cat:'坚果豆类' },
+    { name:'黑豆', cat:'坚果豆类' },
+    { name:'鹰嘴豆', cat:'坚果豆类' },
+
+    { name:'花椒', cat:'调味 / 其他' },
+    { name:'八角', cat:'调味 / 其他' },
+    { name:'孜然', cat:'调味 / 其他' },
+    { name:'咖喱', cat:'调味 / 其他' },
+    { name:'芥末', cat:'调味 / 其他' },
+    { name:'辣椒粉', cat:'调味 / 其他' },
+    { name:'五香粉', cat:'调味 / 其他' },
+    { name:'桂皮', cat:'调味 / 其他' },
+    { name:'香叶', cat:'调味 / 其他' },
+    { name:'蚝油', cat:'调味 / 其他' },
+    { name:'酱油', cat:'调味 / 其他' },
+    { name:'醋', cat:'调味 / 其他' },
+    { name:'味精', cat:'调味 / 其他' },
+    { name:'鸡精', cat:'调味 / 其他' },
+    { name:'糖', cat:'调味 / 其他' },
+    { name:'蜂蜜', cat:'调味 / 其他' },
+    { name:'番茄酱', cat:'调味 / 其他' },
+    { name:'沙拉酱', cat:'调味 / 其他' },
+    { name:'豆瓣酱', cat:'调味 / 其他' },
+    { name:'腐乳', cat:'调味 / 其他' },
+    { name:'料酒', cat:'调味 / 其他' },
+    { name:'酒精', cat:'调味 / 其他' },
+    { name:'咖啡因', cat:'调味 / 其他' },
+    { name:'食品添加剂', cat:'调味 / 其他' },
+    { name:'亚硝酸盐', cat:'调味 / 其他' },
+    { name:'乳糖', cat:'调味 / 其他' },
+    { name:'麸质', cat:'调味 / 其他' },
+
+    { name:'咖啡', cat:'饮品' },
+    { name:'茶', cat:'饮品' },
+    { name:'碳酸饮料', cat:'饮品' },
+    { name:'奶茶', cat:'饮品' },
+    { name:'果汁', cat:'饮品' },
+    { name:'啤酒', cat:'饮品' },
+    { name:'白酒', cat:'饮品' },
+    { name:'红酒', cat:'饮品' },
+    { name:'黄酒', cat:'饮品' },
+    { name:'能量饮料', cat:'饮品' }
+  ];
+
+  var FOOD_ALIASES = {
+    '西红柿': ['番茄', 'fanqie', 'xihongshi'],
+    '土豆': ['马铃薯', 'malingshu', 'tudou'],
+    '花生': ['落花生', 'huasheng'],
+    '香菜': ['芫荽', 'xiangcai'],
+    '玉米': ['苞米', 'yumi'],
+    '红薯': ['地瓜', '山芋', 'hongshu'],
+    '白酒': ['烧酒', 'baijiu'],
+    '啤酒': ['beer', 'pijiu'],
+    '咖啡': ['coffee', 'kafei'],
+    '奶茶': ['milktea', 'naicha'],
+    '豆腐': ['doufu'],
+    '酱油': ['生抽', '老抽', 'jiangyou'],
+    '醋': ['陈醋', '米醋', 'cu'],
+    '辣椒': ['la jiao', 'lajiao', 'chili'],
+    '葱': ['大葱', '小葱', '香葱', 'cong'],
+    '姜': ['生姜', 'jiang'],
+    '蒜': ['大蒜', '蒜头', 'suan']
+  };
+
+  var NOTES = {
+    avoid: [
+      '口味不喜欢',
+      '口感不喜欢',
+      '轻微过敏 / 不耐受',
+      '严重过敏（微量也不行）',
+      '宗教 / 文化原因',
+      '健康 / 医嘱',
+      '只忌特定做法',
+      '其他'
+    ],
+    prefer: [
+      '日常常吃',
+      '最爱',
+      '偶尔想吃',
+      '想尝试',
+      '只喜欢特定做法',
+      '其他'
+    ]
+  };
+
+  var CAT_ORDER = [
+    '面食 / 主食','肉类','海鲜水产','蔬菜','豆制品','乳制品',
+    '蛋类','水果','坚果豆类','调味 / 其他','饮品'
+  ];
+
+  var PRESET_PROFILES = ['孩子','家人','伴侣','朋友','同事','老人'];
+
+  var DIET_TEMPLATES = [
+    { id:'vegetarian', name:'素食', desc:'忌口所有肉类与动物性食材',
+      foods:['猪肉','五花肉','排骨','猪蹄','猪肝','猪肚','牛肉','牛腩','牛筋','牛肚','羊肉','羊排','鸡肉','鸡翅','鸡爪','鸡胸肉','鸭肉','鸭脖','鸭血','鹅肉','动物内脏','火腿','香肠','培根','腊肉','午餐肉','肉松','虾','龙虾','蟹','大闸蟹','贝类','生蚝','扇贝','蛤蜊','鱼','三文鱼','金枪鱼','带鱼','鲫鱼','鱿鱼','章鱼','海参','鱼丸','虾滑'] },
+    { id:'halal', name:'清真', desc:'忌猪肉、酒精类与部分内脏',
+      foods:['猪肉','五花肉','排骨','猪蹄','猪肝','猪肚','火腿','香肠','培根','腊肉','午餐肉','肉松','动物内脏','酒精','啤酒','白酒','红酒','黄酒','料酒'] },
+    { id:'glutenfree', name:'无麸质', desc:'忌小麦及含麸质主食/调味',
+      foods:['面包','吐司','贝果','可颂','披萨','饺子','包子','馒头','花卷','煎饼','手抓饼','油条','意大利面','乌冬面','荞麦面','方便面','手擀面','炸酱面','刀削面','烩面','阳春面','麸质','酱油'] },
+    { id:'lactose', name:'乳糖不耐', desc:'忌乳制品与含乳糖食物',
+      foods:['牛奶','奶酪','酸奶','黄油','奶油','炼乳','奶粉','芝士','乳糖'] },
+    { id:'gout', name:'痛风 / 高尿酸', desc:'忌高嘌呤食物与酒',
+      foods:['动物内脏','虾','龙虾','蟹','大闸蟹','贝类','生蚝','扇贝','蛤蜊','鱼','带鱼','鲫鱼','海参','鱼丸','虾滑','啤酒','白酒'] },
+    { id:'pregnancy', name:'孕期', desc:'忌酒精、咖啡因与生食水产',
+      foods:['酒精','啤酒','白酒','红酒','黄酒','料酒','咖啡因','咖啡','茶','生蚝','三文鱼','皮蛋'] },
+    { id:'sugarfree', name:'控糖', desc:'忌糖、蜂蜜与含糖饮品',
+      foods:['糖','蜂蜜','碳酸饮料','奶茶','果汁','炼乳','番茄酱','沙拉酱'] },
+    { id:'childallergy', name:'儿童常见过敏', desc:'坚果、乳、蛋、大豆、小麦、海鲜',
+      foods:['花生','核桃','腰果','杏仁','芝麻','大豆','牛奶','奶酪','酸奶','鸡蛋','鸭蛋','小麦 / 面食','面包','吐司','贝果','可颂','披萨','饺子','包子','馒头','鱼','虾','蟹','贝类','生蚝'] }
+  ];
+
+  var db = loadDB();
+  var currentType = 'avoid';
+  var filter = 'all';
+  var selected = new Set();
+  var collapsedCats = new Set();
+  var exportScope = 'current';
+  var currentCardImages = [];
+  var profileModalMode = 'add';
+  var editingFoodId = null;
+  var catModalMode = 'add';
+  var catEditOldName = '';
+  var editingItemId = null;
+  var lastDeleted = null;
+  var searchTimer = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var profileTabs = $('profileTabs'), addProfileBtn = $('addProfileBtn'),
+      renameProfileBtn = $('renameProfileBtn'), deleteProfileBtn = $('deleteProfileBtn');
+  var seg = $('seg'), foodSearch = $('foodSearch'), searchClear = $('searchClear'),
+      onlyUnselected = $('onlyUnselected'), collapseAllBtn = $('collapseAllBtn'),
+      templateBtn = $('templateBtn'), addCategoryBtn = $('addCategoryBtn'),
+      pickerWrap = $('pickerWrap'), picker = $('picker'), noteSel = $('noteSel'),
+      addBtn = $('addBtn'), finishBtn = $('finishBtn'), selectedHint = $('selectedHint');
+  var takeoutBtn = $('takeoutBtn'), exportBtn = $('exportBtn'), backupBtn = $('backupBtn'),
+      clearBtn = $('clearBtn'), listEl = $('list'), statsEl = $('stats');
+  var exportModal = $('exportModal'), modalClose = $('modalClose'), scopeSeg = $('scopeSeg'),
+      genCardBtn = $('genCardBtn'), genEmergencyBtn = $('genEmergencyBtn'),
+      downloadAllCardsBtn = $('downloadAllCardsBtn'), cardPreview = $('cardPreview'),
+      takeoutText = $('takeoutText'), modalCopyTakeout = $('modalCopyTakeout'),
+      exportText = $('exportText'), modalCopy = $('modalCopy'),
+      modalDownloadTxt = $('modalDownloadTxt'), modalDownloadCsv = $('modalDownloadCsv'),
+      modalShare = $('modalShare');
+  var profileModal = $('profileModal'), profileModalTitle = $('profileModalTitle'),
+      profileModalClose = $('profileModalClose'), presetChips = $('presetChips'),
+      profileNameInput = $('profileNameInput'), profileCancelBtn = $('profileCancelBtn'),
+      profileSaveBtn = $('profileSaveBtn');
+  var foodModal = $('foodModal'), foodModalTitle = $('foodModalTitle'),
+      foodModalTip = $('foodModalTip'), foodModalClose = $('foodModalClose'),
+      catManageRow = $('catManageRow'), renameCatBtn = $('renameCatBtn'),
+      moveCatUpBtn = $('moveCatUpBtn'), moveCatDownBtn = $('moveCatDownBtn'),
+      deleteCatBtn = $('deleteCatBtn'), foodNameInput = $('foodNameInput'),
+      foodCatSelect = $('foodCatSelect'), customFoodTitle = $('customFoodTitle'),
+      customFoodList = $('customFoodList'), foodCancelBtn = $('foodCancelBtn'),
+      foodSaveBtn = $('foodSaveBtn');
+  var catModal = $('catModal'), catModalTitle = $('catModalTitle'),
+      catModalTip = $('catModalTip'), catModalClose = $('catModalClose'),
+      catNameInput = $('catNameInput'), catCancelBtn = $('catCancelBtn'),
+      catSaveBtn = $('catSaveBtn');
+  var editItemModal = $('editItemModal'), editItemClose = $('editItemClose'),
+      editItemName = $('editItemName'), editItemSeg = $('editItemSeg'),
+      editItemNote = $('editItemNote'), editItemCancel = $('editItemCancel'),
+      editItemSave = $('editItemSave');
+  var templateModal = $('templateModal'), templateModalClose = $('templateModalClose'),
+      templateList = $('templateList');
+  var backupModal = $('backupModal'), backupModalClose = $('backupModalClose'),
+      backupExportBtn = $('backupExportBtn'),
+      backupImportMergeBtn = $('backupImportMergeBtn'),
+      backupImportReplaceBtn = $('backupImportReplaceBtn'),
+      backupFileInput = $('backupFileInput');
+  var toastEl = $('toast'), toastMsgEl = $('toastMsg'), toastActionEl = $('toastAction');
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+  function uid(p) { return (p || 'id_') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function hashStr(s) {
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    return Math.abs(h).toString(36);
+  }
+  function presetFoodId(name) { return 'pf_' + hashStr(name); }
+  function customFoodId() { return uid('cf_'); }
+  function itemId() { return uid('it_'); }
+  function profileId() { return uid('p_'); }
+
+  var toastTimer = null;
+  function toast(msg, opts) {
+    opts = opts || {};
+    toastMsgEl.textContent = msg;
+    if (opts.actionLabel && typeof opts.onAction === 'function') {
+      toastActionEl.textContent = opts.actionLabel;
+      toastActionEl.style.display = '';
+      toastActionEl.onclick = function () {
+        toastEl.classList.remove('show');
+        opts.onAction();
+      };
+    } else {
+      toastActionEl.style.display = 'none';
+      toastActionEl.onclick = null;
+    }
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, opts.duration || 2400);
+  }
+
+  function isSevere(item) {
+    return item.severity === 'severe' || (item.note && item.note.indexOf('严重过敏') !== -1);
+  }
+  function isModerate(item) {
+    return item.severity === 'moderate' ||
+      (item.note && (item.note.indexOf('轻微过敏') !== -1 || item.note.indexOf('不耐受') !== -1));
+  }
+  function deriveSeverity(type, note) {
+    if (type === 'avoid') {
+      if (note.indexOf('严重过敏') !== -1 || note.indexOf('微量') !== -1) return 'severe';
+      if (note.indexOf('轻微过敏') !== -1 || note.indexOf('不耐受') !== -1) return 'moderate';
+      if (note.indexOf('宗教') !== -1 || note.indexOf('健康') !== -1) return 'moderate';
+      return 'normal';
+    }
+    if (note === '最爱') return 'favorite';
+    if (note === '日常常吃') return 'like';
+    return 'normal';
+  }
+
+  function formatDate(d) {
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+           ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function dateStamp() {
+    var d = new Date();
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  }
+
+  function defaultDB() {
+    return {
+      version: 4,
+      activeId: 'p_me',
+      customFoods: [],
+      customCategories: [],
+      profiles: [
+        { id: 'p_me', name: '我', items: [] },
+        { id: 'p_child', name: '孩子', items: [] },
+        { id: 'p_family', name: '家人', items: [] }
+      ]
+    };
+  }
+
+  function migrateV3(parsed) {
+    var out = defaultDB();
+    out.activeId = parsed.activeId || out.profiles[0].id;
+    out.profiles = parsed.profiles.map(function (p) {
+      return {
+        id: p.id || profileId(),
+        name: p.name || '未命名',
+        items: (p.items || []).map(function (it) {
+          var fid = findOrCreateFoodId(it.name, it.category);
+          return {
+            id: it.id || itemId(),
+            foodId: fid,
+            name: it.name,
+            category: it.category || '其他',
+            type: it.type === 'prefer' ? 'prefer' : 'avoid',
+            note: it.note || '',
+            severity: deriveSeverity(it.type === 'prefer' ? 'prefer' : 'avoid', it.note || ''),
+            createdAt: Date.now()
+          };
+        })
+      };
+    });
+    out.customFoods = (parsed.customFoods || []).map(function (f) {
+      return { id: f.id || customFoodId(), name: f.name, cat: f.cat, custom: true };
+    });
+    out.customCategories = (parsed.customCategories || []).slice();
+    return out;
+  }
+
+  function migrateV2(arr) {
+    var out = defaultDB();
+    out.profiles[0].items = arr.map(function (it) {
+      var fid = findOrCreateFoodId(it.name, it.category || '其他');
+      return {
+        id: it.id || itemId(),
+        foodId: fid,
+        name: it.name,
+        category: it.category || '其他',
+        type: it.type === 'prefer' ? 'prefer' : 'avoid',
+        note: it.note || '',
+        severity: deriveSeverity(it.type === 'prefer' ? 'prefer' : 'avoid', it.note || ''),
+        createdAt: Date.now()
+      };
+    }).filter(function (it) { return it.name; });
+    return out;
+  }
+
+  var _pendingCustomFoods = [];
+  function findOrCreateFoodId(name, cat) {
+    for (var i = 0; i < FOODS.length; i++) {
+      if (FOODS[i].name === name) {
+        if (!FOODS[i].id) FOODS[i].id = presetFoodId(FOODS[i].name);
+        return FOODS[i].id;
+      }
+    }
+    for (var j = 0; j < _pendingCustomFoods.length; j++) {
+      if (_pendingCustomFoods[j].name === name) return _pendingCustomFoods[j].id;
+    }
+    var f = { id: customFoodId(), name: name, cat: cat || '调味 / 其他', custom: true };
+    _pendingCustomFoods.push(f);
+    return f.id;
+  }
+
+  function loadDB() {
+    FOODS.forEach(function (f) { if (!f.id) f.id = presetFoodId(f.name); });
+
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length) {
+          if (!Array.isArray(parsed.customFoods)) parsed.customFoods = [];
+          if (!Array.isArray(parsed.customCategories)) parsed.customCategories = [];
+          parsed.profiles.forEach(function (p) {
+            if (!p.id) p.id = profileId();
+            if (!p.name) p.name = '未命名';
+            if (!Array.isArray(p.items)) p.items = [];
+            p.items.forEach(function (it) {
+              if (!it.foodId) it.foodId = findOrCreateFoodId(it.name, it.category);
+              if (!it.severity) it.severity = deriveSeverity(it.type, it.note || '');
+              if (!it.createdAt) it.createdAt = Date.now();
+            });
+          });
+          if (!parsed.activeId || !parsed.profiles.some(function (p) { return p.id === parsed.activeId; })) {
+            parsed.activeId = parsed.profiles[0].id;
+          }
+          return parsed;
+        }
+      }
+
+      var raw3 = localStorage.getItem(OLD_KEY_V3);
+      if (raw3) {
+        var p3 = JSON.parse(raw3);
+        if (p3 && Array.isArray(p3.profiles) && p3.profiles.length) {
+          _pendingCustomFoods = [];
+          var m3 = migrateV3(p3);
+          if (_pendingCustomFoods.length) m3.customFoods = m3.customFoods.concat(_pendingCustomFoods);
+          return m3;
+        }
+      }
+      var raw2 = localStorage.getItem(OLD_KEY_V2);
+      if (raw2) {
+        var arr2 = JSON.parse(raw2);
+        if (Array.isArray(arr2) && arr2.length) {
+          _pendingCustomFoods = [];
+          var m2 = migrateV2(arr2);
+          if (_pendingCustomFoods.length) m2.customFoods = m2.customFoods.concat(_pendingCustomFoods);
+          return m2;
+        }
+      }
+    } catch (e) {}
+    return defaultDB();
+  }
+
+  function saveDB() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+  }
+
+  function activeProfile() {
+    return db.profiles.filter(function (p) { return p.id === db.activeId; })[0] || db.profiles[0];
+  }
+  function getItems() { return activeProfile().items; }
+
+  function getCategories() {
+    var list = CAT_ORDER.slice();
+    (db.customCategories || []).forEach(function (c) {
+      if (list.indexOf(c) === -1) list.push(c);
+    });
+    return list;
+  }
+  function isCustomCategory(cat) { return (db.customCategories || []).indexOf(cat) !== -1; }
+
+  function getAllFoods() {
+    var out = FOODS.slice();
+    (db.customFoods || []).forEach(function (f) {
+      if (!f.id) f.id = customFoodId();
+      f.custom = true;
+      out.push(f);
+    });
+    return out;
+  }
+  function getFoodById(fid) {
+    for (var i = 0; i < FOODS.length; i++) if (FOODS[i].id === fid) return FOODS[i];
+    for (var j = 0; j < db.customFoods.length; j++) if (db.customFoods[j].id === fid) return db.customFoods[j];
+    return null;
+  }
+  function getFoodByName(name) {
+    for (var i = 0; i < FOODS.length; i++) if (FOODS[i].name === name) return FOODS[i];
+    for (var j = 0; j < db.customFoods.length; j++) if (db.customFoods[j].name === name) return db.customFoods[j];
+    return null;
+  }
+
+  function renderProfileTabs() {
+    profileTabs.innerHTML = '';
+    db.profiles.forEach(function (p) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'profile-tab' + (p.id === db.activeId ? ' active' : '');
+      btn.dataset.id = p.id;
+      btn.setAttribute('aria-label', '档案 ' + p.name);
+      btn.innerHTML = '<span>' + esc(p.name) + '</span><span class="p-count">' + p.items.length + '</span>';
+      profileTabs.appendChild(btn);
+    });
+    deleteProfileBtn.disabled = db.profiles.length <= 1;
+    deleteProfileBtn.style.opacity = db.profiles.length <= 1 ? '.45' : '1';
+  }
+
+  function existingFoodIdSet() {
+    var s = new Set();
+    getItems().forEach(function (it) {
+      if (it.type === currentType) s.add(it.foodId);
+    });
+    return s;
+  }
+
+  function foodMatchesQuery(f, q) {
+    if (!q) return true;
+    var name = f.name.toLowerCase();
+    if (name.indexOf(q) !== -1) return true;
+    if (f.cat && f.cat.toLowerCase().indexOf(q) !== -1) return true;
+    var aliases = FOOD_ALIASES[f.name];
+    if (aliases) {
+      for (var i = 0; i < aliases.length; i++) {
+        if (aliases[i].toLowerCase().indexOf(q) !== -1) return true;
+      }
+    }
+    return false;
+  }
+
+  function renderPicker(preserveScroll) {
+    var scrollTop = preserveScroll ? pickerWrap.scrollTop : 0;
+
+    var groups = {};
+    var cats = getCategories();
+    cats.forEach(function (c) { groups[c] = []; });
+
+    getAllFoods().forEach(function (f) {
+      var cat = f.cat;
+      if (cats.indexOf(cat) === -1) cat = '调味 / 其他';
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(f);
+    });
+
+    var q = foodSearch.value.trim().toLowerCase();
+    var onlyUn = onlyUnselected.checked;
+    var existing = existingFoodIdSet();
+    var searching = q.length > 0;
+
+    var html = '';
+    var totalVisible = 0;
+
+    cats.forEach(function (cat) {
+      var allFoods = groups[cat] || [];
+      var customCat = isCustomCategory(cat);
+      var catMatched = !q || cat.toLowerCase().indexOf(q) !== -1;
+
+      var visibleFoods = allFoods.filter(function (f) {
+        var match = catMatched || foodMatchesQuery(f, q);
+        if (!match) return false;
+        if (onlyUn && existing.has(f.id)) return false;
+        return true;
+      });
+
+      if (!visibleFoods.length) {
+        if (!customCat) return;
+        if (onlyUn) return;
+        if (searching && !catMatched) return;
+      }
+
+      totalVisible += visibleFoods.length;
+
+      var isCollapsed = !searching && collapsedCats.has(cat);
+      var selCount = visibleFoods.filter(function (f) { return selected.has(f.id); }).length;
+      var allSel = visibleFoods.length > 0 && selCount === visibleFoods.length;
+
+      html += '<div class="food-group' + (isCollapsed ? ' collapsed' : '') + '" data-cat="' + esc(cat) + '">';
+      html += '<div class="food-group-head">';
+      html += '<button type="button" class="group-toggle" data-cat="' + esc(cat) + '" aria-label="展开或折叠分类 ' + esc(cat) + '">' +
+              '<span class="arrow">▾</span><span>' + esc(cat) + '</span></button>';
+      html += '<div class="group-actions">';
+      html += '<span class="group-count">' + selCount + '/' + visibleFoods.length + '</span>';
+      html += '<button type="button" class="group-edit-btn" data-cat="' + esc(cat) + '">✎ 编辑</button>';
+      html += '<button type="button" class="group-all-btn" data-cat="' + esc(cat) + '"' +
+              (visibleFoods.length === 0 ? ' disabled' : '') + '>' +
+              (allSel ? '取消全选' : '全选') + '</button>';
+      html += '</div></div>';
+
+      if (visibleFoods.length === 0) {
+        html += '<div class="group-empty-tip">这个自定义大类还没有食物，点击「✎ 编辑」添加。</div>';
+      } else {
+        html += '<div class="chips">';
+        visibleFoods.forEach(function (f) {
+          var inList = existing.has(f.id);
+          var isSel = selected.has(f.id);
+          html += '<button type="button" class="chip' +
+                  (isSel ? ' selected' : '') + (inList ? ' in-list' : '') +
+                  '" data-fid="' + esc(f.id) + '" data-cat="' + esc(cat) + '">' + esc(f.name) + '</button>';
+        });
+        html += '</div>';
+      }
+
+      html += '</div>';
+    });
+
+    if (totalVisible === 0 && !(db.customCategories && db.customCategories.length && !searching && !onlyUn)) {
+      html = '<div class="picker-empty">没有找到匹配的食物，试试换个关键词或关闭“仅看未选”</div>';
+    }
+
+    picker.innerHTML = html;
+    updateHint();
+    updateCollapseAllBtn();
+    if (preserveScroll) pickerWrap.scrollTop = scrollTop;
+  }
+
+  function updateGroupUI(groupEl) {
+    if (!groupEl) return;
+    var chips = groupEl.querySelectorAll('.chip');
+    var total = chips.length;
+    var sel = 0;
+    chips.forEach(function (c) { if (c.classList.contains('selected')) sel++; });
+    var countEl = groupEl.querySelector('.group-count');
+    if (countEl) countEl.textContent = sel + '/' + total;
+    var allBtn = groupEl.querySelector('.group-all-btn');
+    if (allBtn && total > 0) allBtn.textContent = (sel === total) ? '取消全选' : '全选';
+  }
+
+  function updateCollapseAllBtn() {
+    var anyExpanded = false;
+    picker.querySelectorAll('.food-group').forEach(function (g) {
+      if (!g.classList.contains('collapsed')) anyExpanded = true;
+    });
+    collapseAllBtn.textContent = anyExpanded ? '全部折叠' : '全部展开';
+  }
+
+  function updateHint() {
+    var n = selected.size;
+    selectedHint.innerHTML = '已选 <b>' + n + '</b> 项' + (n ? '（可继续点选，或直接添加）' : '');
+    addBtn.textContent = '添加所选（' + n + '）';
+    addBtn.disabled = n === 0;
+    addBtn.style.opacity = n === 0 ? '.55' : '1';
+  }
+
+  function renderNotes() {
+    var list = NOTES[currentType] || [];
+    noteSel.innerHTML = list.map(function (n) {
+      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+    }).join('');
+  }
+
+  function updateStats() {
+    var p = activeProfile();
+    var a = p.items.filter(function (i) { return i.type === 'avoid'; }).length;
+    var pr = p.items.filter(function (i) { return i.type === 'prefer'; }).length;
+    var severeCount = p.items.filter(function (i) { return i.type === 'avoid' && isSevere(i); }).length;
+    var totalAll = db.profiles.reduce(function (s, x) { return s + x.items.length; }, 0);
+    statsEl.innerHTML =
+      '当前档案：<b>' + esc(p.name) + '</b> ｜ 共 <b>' + p.items.length + '</b> 条 ｜ ' +
+      '忌口 <b class="c-avoid">' + a + '</b>' +
+      (severeCount ? '（其中严重过敏 <b class="c-avoid">' + severeCount + '</b>）' : '') +
+      ' ｜ 偏好 <b class="c-prefer">' + pr + '</b>' +
+      (db.profiles.length > 1 ? ' ｜ 全部档案合计 <b>' + totalAll + '</b> 条' : '');
+  }
+
+  function makeItem(it) {
+    var li = document.createElement('li');
+    var severe = it.type === 'avoid' && isSevere(it);
+    var moderate = it.type === 'avoid' && !severe && isModerate(it);
+    li.className = 'item ' + (it.type === 'prefer' ? 'prefer' : 'avoid') +
+                   (severe ? ' severe' : '');
+    li.dataset.itemId = it.id;
+    li.innerHTML =
+      '<div class="item-head">' +
+        '<span class="item-name">' + esc(it.name) + '</span>' +
+        (severe ? '<span class="tag severe-tag">严重过敏</span>' :
+         moderate ? '<span class="tag moderate-tag">注意</span>' : '') +
+        '<span class="tag">' + esc(it.category || '其他') + '</span>' +
+      '</div>' +
+      (it.note ? '<p class="item-note">' + esc(it.note) + '</p>' : '') +
+      '<div class="item-btns">' +
+        '<button class="edit-btn" title="编辑" data-id="' + esc(it.id) + '">✎</button>' +
+        '<button class="del-btn" title="删除" data-id="' + esc(it.id) + '">✕</button>' +
+      '</div>';
+    return li;
+  }
+
+  function makeGroup(type, title, arr) {
+    var sec = document.createElement('section');
+    sec.className = 'group';
+    var head = document.createElement('div');
+    head.className = 'group-head';
+    head.innerHTML =
+      '<span class="dot ' + type + '"></span>' +
+      '<h2>' + title + '</h2>' +
+      '<span class="count">' + arr.length + '</span>';
+    sec.appendChild(head);
+    var ul = document.createElement('ul');
+    ul.className = 'list';
+    var sorted = arr.slice().sort(function (a, b) {
+      var sa = (a.type === 'avoid' && isSevere(a)) ? 0 : 1;
+      var sb = (b.type === 'avoid' && isSevere(b)) ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+      return (a.createdAt || 0) - (b.createdAt || 0);
+    });
+    sorted.forEach(function (it) { ul.appendChild(makeItem(it)); });
+    sec.appendChild(ul);
+    return sec;
+  }
+
+  function render() {
+    renderProfileTabs();
+    updateStats();
+    listEl.innerHTML = '';
+
+    var items = getItems();
+    var shown = items.filter(function (i) {
+      return filter === 'all' || i.type === filter;
+    });
+
+    if (!shown.length) {
+      var box = document.createElement('div');
+      box.className = 'empty';
+      box.innerHTML = '<span class="emoji">' + (items.length ? '🔍' : '🥢') + '</span>' +
+        (items.length ? '这个分类下还没有记录' : '还没有任何记录，从上面的选项开始选择吧');
+      listEl.appendChild(box);
+      return;
+    }
+
+    var avoid = shown.filter(function (i) { return i.type === 'avoid'; });
+    var prefer = shown.filter(function (i) { return i.type === 'prefer'; });
+
+    if (avoid.length) listEl.appendChild(makeGroup('avoid', '忌口', avoid));
+    if (prefer.length) listEl.appendChild(makeGroup('prefer', '偏好', prefer));
+  }
+
+  function commitSelected() {
+    if (!selected.size) return { added: 0, skipped: 0 };
+
+    var items = getItems();
+    var note = noteSel.value;
+    var added = 0, skipped = 0;
+
+    selected.forEach(function (fid) {
+      var food = getFoodById(fid);
+      if (!food) return;
+
+      var exists = items.some(function (i) {
+        return i.type === currentType && i.foodId === fid;
+      });
+      if (exists) { skipped++; return; }
+
+      items.push({
+        id: itemId(),
+        foodId: fid,
+        name: food.name,
+        category: food.cat,
+        type: currentType,
+        note: note,
+        severity: deriveSeverity(currentType, note),
+        createdAt: Date.now()
+      });
+      added++;
+    });
+
+    if (added) {
+      saveDB();
+      render();
+    }
+
+    selected.clear();
+    renderPicker(true);
+    return { added: added, skipped: skipped };
+  }
+
+  function addSelected() {
+    if (!selected.size) {
+      pickerWrap.classList.add('shake');
+      setTimeout(function () { pickerWrap.classList.remove('shake'); }, 400);
+      toast('请先点选食物');
+      return;
+    }
+    var r = commitSelected();
+    if (r.added && r.skipped) toast('已添加 ' + r.added + ' 项，跳过 ' + r.skipped + ' 项已存在');
+    else if (r.added) toast('已添加 ' + r.added + ' 项');
+    else toast('所选食物都已经在列表里了');
+  }
+
+  function openEditItem(itemIdVal) {
+    var items = getItems();
+    var it = items.filter(function (x) { return x.id === itemIdVal; })[0];
+    if (!it) return;
+    editingItemId = itemIdVal;
+
+    editItemName.textContent = '食物：' + it.name + '（分类：' + (it.category || '其他') + '）';
+    editItemSeg.querySelectorAll('button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.type === it.type);
+    });
+    editItemNote.innerHTML = (NOTES[it.type] || []).map(function (n) {
+      return '<option value="' + esc(n) + '"' + (n === it.note ? ' selected' : '') + '>' + esc(n) + '</option>';
+    }).join('');
+
+    editItemModal.classList.add('show');
+    editItemModal.setAttribute('aria-hidden', 'false');
+  }
+  function closeEditItem() {
+    editItemModal.classList.remove('show');
+    editItemModal.setAttribute('aria-hidden', 'true');
+    editingItemId = null;
+  }
+  function saveEditItem() {
+    if (!editingItemId) return;
+    var items = getItems();
+    var it = items.filter(function (x) { return x.id === editingItemId; })[0];
+    if (!it) { closeEditItem(); return; }
+
+    var activeBtn = editItemSeg.querySelector('button.active');
+    var newType = activeBtn ? activeBtn.dataset.type : it.type;
+    var newNote = editItemNote.value;
+
+    if (newType !== it.type) {
+      var dup = items.some(function (x) {
+        return x.id !== it.id && x.type === newType && x.foodId === it.foodId;
+      });
+      if (dup) {
+        toast('该食物在「' + (newType === 'avoid' ? '忌口' : '偏好') + '」里已存在');
+        return;
+      }
+    }
+
+    it.type = newType;
+    it.note = newNote;
+    it.severity = deriveSeverity(newType, newNote);
+
+    saveDB();
+    render();
+    renderPicker(true);
+    closeEditItem();
+    toast('已保存');
+  }
+
+  function deleteItem(itemIdVal) {
+    var p = activeProfile();
+    var items = p.items;
+    var idx = -1;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === itemIdVal) { idx = i; break; }
+    }
+    if (idx === -1) return;
+    var removed = items[idx];
+
+    p.items = items.slice(0, idx).concat(items.slice(idx + 1));
+    saveDB();
+    render();
+    renderPicker(true);
+
+    lastDeleted = { item: removed, index: idx, profileId: p.id };
+    toast('已删除：' + removed.name, {
+      actionLabel: '撤销',
+      duration: 5000,
+      onAction: function () {
+        if (!lastDeleted) return;
+        var prof = db.profiles.filter(function (x) { return x.id === lastDeleted.profileId; })[0];
+        if (!prof) return;
+        var exists = prof.items.some(function (x) { return x.id === lastDeleted.item.id; });
+        if (exists) return;
+        var pos = Math.min(lastDeleted.index, prof.items.length);
+        prof.items = prof.items.slice(0, pos).concat([lastDeleted.item]).concat(prof.items.slice(pos));
+        saveDB();
+        render();
+        renderPicker(true);
+        toast('已恢复：' + lastDeleted.item.name);
+        lastDeleted = null;
+      }
+    });
+  }
+
+  function profilesForScope(scope) { return scope === 'all' ? db.profiles : [activeProfile()]; }
+
+  function buildExportText(scope) {
+    var profiles = profilesForScope(scope);
+    var lines = ['【食物忌口与偏好】', '导出时间：' + formatDate(new Date()), ''];
+
+    profiles.forEach(function (profile, idx) {
+      if (scope === 'all') {
+        lines.push('━━━━━━━━━━━━━━');
+        lines.push('档案：' + profile.name + '（共 ' + profile.items.length + ' 条）');
+        lines.push('');
+      }
+
+      var avoid = profile.items.filter(function (i) { return i.type === 'avoid'; });
+      var prefer = profile.items.filter(function (i) { return i.type === 'prefer'; });
+      var severe = avoid.filter(isSevere);
+      var normalAvoid = avoid.filter(function (i) { return !isSevere(i); });
+
+      function pushGroup(title, arr) {
+        if (!arr.length) return;
+        lines.push('■ ' + title + '（' + arr.length + '）');
+        arr.forEach(function (it, n) {
+          lines.push('  ' + (n + 1) + '. ' + it.name +
+                     '（' + (it.category || '其他') + '）' +
+                     (it.note ? ' — ' + it.note : ''));
+        });
+        lines.push('');
+      }
+
+      pushGroup('严重过敏（务必避开）', severe);
+      pushGroup('忌口（其他）', normalAvoid);
+      pushGroup('偏好（喜欢吃 / 想吃）', prefer);
+
+      if (!profile.items.length) {
+        lines.push('（暂无记录）');
+        lines.push('');
+      }
+      if (scope === 'all' && idx < profiles.length - 1) lines.push('');
+    });
+
+    return lines.join('\n');
+  }
+
+  function csvCell(s) {
+    s = String(s == null ? '' : s);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function buildCsv(scope) {
+    var profiles = profilesForScope(scope);
+    var rows = [];
+    if (scope === 'all') {
+      rows.push(['档案','类型','严重度','食物','分类','备注']);
+      profiles.forEach(function (p) {
+        p.items.forEach(function (it) {
+          rows.push([
+            p.name,
+            it.type === 'avoid' ? '忌口' : '偏好',
+            it.severity || '',
+            it.name,
+            it.category || '其他',
+            it.note || ''
+          ]);
+        });
+      });
+    } else {
+      rows.push(['类型','严重度','食物','分类','备注']);
+      profiles[0].items.forEach(function (it) {
+        rows.push([
+          it.type === 'avoid' ? '忌口' : '偏好',
+          it.severity || '',
+          it.name,
+          it.category || '其他',
+          it.note || ''
+        ]);
+      });
+    }
+    return '\uFEFF' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  }
+
+  function buildTakeoutNote(scope) {
+    var profiles = profilesForScope(scope);
+    var multi = profiles.length > 1;
+    var severeList = [], moderateList = [], normalAvoid = [], preferList = [];
+
+    profiles.forEach(function (p) {
+      p.items.forEach(function (it) {
+        var copy = {
+          name: it.name,
+          note: it.note || '',
+          severity: it.severity || 'normal',
+          profileName: p.name,
+          severe: it.type === 'avoid' && isSevere(it),
+          moderate: it.type === 'avoid' && !isSevere(it) && isModerate(it)
+        };
+        if (it.type === 'avoid') {
+          if (copy.severe) severeList.push(copy);
+          else if (copy.moderate) moderateList.push(copy);
+          else normalAvoid.push(copy);
+        } else {
+          preferList.push(copy);
+        }
+      });
+    });
+
+    if (!severeList.length && !moderateList.length && !normalAvoid.length && !preferList.length) {
+      return '暂无忌口与偏好记录';
+    }
+
+    var maxLen = 110;
+    var parts = [];
+    var used = 0;
+
+    function label(x) {
+      return (multi && scope === 'all' ? '[' + x.profileName + ']' : '') + x.name;
+    }
+
+    function buildSection(prefix, list, suffix) {
+      if (!list.length) return;
+      var items = [];
+      for (var i = 0; i < list.length; i++) {
+        var txt = label(list[i]);
+        if (suffix) txt += suffix;
+        var cand = (items.length ? '、' : '') + txt;
+        if (used + cand.length > maxLen - 8) {
+          items.push('等' + (list.length - i) + '项');
+          break;
+        }
+        items.push(txt);
+        used += cand.length;
+      }
+      parts.push(prefix + '：' + items.join('、'));
+    }
+
+    buildSection('严重过敏（务必避开）', severeList, '');
+    buildSection('注意忌口', moderateList, '');
+    buildSection('其他忌口', normalAvoid, '');
+    buildSection('偏好', preferList, '');
+
+    var text = parts.join('；');
+    if (text.length > 120) text = text.slice(0, 117) + '…';
+    return text;
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.top = '0'; ta.style.left = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+    try {
+      var ok = document.execCommand('copy');
+      toast(ok ? '已复制到剪贴板' : '复制失败，请长按文本框手动复制');
+    } catch (e) {
+      toast('复制失败，请长按文本框手动复制');
+    }
+    document.body.removeChild(ta);
+  }
+  function copyText(text, okMsg) {
+    if (!text) { toast('没有可复制的内容'); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast(okMsg || '已复制到剪贴板');
+      }, function () { fallbackCopy(text); });
+    } else fallbackCopy(text);
+  }
+  function downloadFile(filename, content, mime) {
+    try {
+      var blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename; a.style.display = 'none';
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+      toast('已开始下载：' + filename);
+    } catch (e) {
+      toast('当前环境不支持直接下载，请使用“复制文本”');
+    }
+  }
+  function downloadDataUrl(dataUrl, filename) {
+    var a = document.createElement('a');
+    a.href = dataUrl; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); }, 500);
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    if (w < 2 * r) r = w / 2;
+    if (h < 2 * r) r = h / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function wrapText(ctx, text, maxWidth) {
+    var str = String(text || '');
+    if (!str) return [];
+    var lines = [], line = '';
+    for (var i = 0; i < str.length; i++) {
+      var ch = str[i];
+      if (ch === '\n') { lines.push(line); line = ''; continue; }
+      var test = line + ch;
+      if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = ch; }
+      else line = test;
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  var FONT_BASE = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+  var F_TITLE = '800 34px ' + FONT_BASE;
+  var F_SUB = '500 18px ' + FONT_BASE;
+  var F_GROUP = '800 22px ' + FONT_BASE;
+  var F_NAME = '700 24px ' + FONT_BASE;
+  var F_TAG = '600 15px ' + FONT_BASE;
+  var F_NOTE = '400 18px ' + FONT_BASE;
+  var F_WARN = '700 18px ' + FONT_BASE;
+  var F_FOOT = '500 15px ' + FONT_BASE;
+
+  function generateCardPages(profiles) {
+    var CARD_W = 720, PAD = 34, INNER_W = CARD_W - PAD * 2, SCALE = 2, MAX_PAGE_H = 1850;
+    var mCanvas = document.createElement('canvas');
+    var mctx = mCanvas.getContext('2d');
+    var pages = [];
+
+    profiles.forEach(function (profile) {
+      var avoid = profile.items.filter(function (i) { return i.type === 'avoid'; });
+      var prefer = profile.items.filter(function (i) { return i.type === 'prefer'; });
+      var hasSevere = avoid.some(isSevere);
+      var blocks = [];
+      var headerHeight = 32 + 42 + 30 + (hasSevere ? 58 : 0) + 18;
+      blocks.push({ type: 'header', height: headerHeight, hasSevere: hasSevere });
+
+      function addSection(type, title, arr) {
+        if (!arr.length) return;
+        blocks.push({ type: 'group', height: 46, sectionType: type, title: title, count: arr.length });
+        arr.forEach(function (it) {
+          var severe = type === 'avoid' && isSevere(it);
+          mctx.font = F_NAME;
+          var nameW = mctx.measureText(it.name).width;
+          mctx.font = F_TAG;
+          var catText = it.category || '其他';
+          if (severe) catText = '严重过敏 · ' + catText;
+          var tagW = mctx.measureText(catText).width;
+          var headLines = [];
+          if (nameW + 18 + tagW + 24 <= INNER_W - 20) {
+            headLines.push({ name: it.name, tag: catText, severe: severe });
+          } else {
+            headLines.push({ name: it.name, tag: '', severe: severe });
+            headLines.push({ name: '', tag: catText, severe: severe });
+          }
+          var nameLineH = 34;
+          var noteLines = [];
+          mctx.font = F_NOTE;
+          if (it.note) noteLines = wrapText(mctx, it.note, INNER_W - 52);
+          var noteBoxH = noteLines.length ? noteLines.length * 26 + 20 : 0;
+          var itemH = 14 + headLines.length * nameLineH + (noteBoxH ? noteBoxH + 8 : 0) + 14;
+          blocks.push({
+            type: 'item', height: itemH, sectionType: type, it: it, severe: severe,
+            headLines: headLines, noteLines: noteLines, nameLineH: nameLineH
+          });
+        });
+      }
+
+      addSection('avoid', '严重过敏（务必避开）', avoid.filter(isSevere));
+      addSection('avoid', '忌口（其他）', avoid.filter(function (i) { return !isSevere(i); }));
+      addSection('prefer', '偏好', prefer);
+
+      if (!profile.items.length) blocks.push({ type: 'empty', height: 70 });
+
+      var curPage = [], curH = 0, footerH = 46;
+      blocks.forEach(function (b) {
+        if (curH + b.height + footerH > MAX_PAGE_H && curPage.length) {
+          pages.push({ profile: profile, blocks: curPage, totalH: curH + footerH });
+          curPage = []; curH = 0;
+        }
+        curPage.push(b); curH += b.height;
+      });
+      if (curPage.length) pages.push({ profile: profile, blocks: curPage, totalH: curH + footerH });
+    });
+
+    var results = [];
+    pages.forEach(function (page) {
+      var H = Math.max(320, Math.ceil(page.totalH));
+      var canvas = document.createElement('canvas');
+      canvas.width = CARD_W * SCALE; canvas.height = H * SCALE;
+      var ctx = canvas.getContext('2d');
+      ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      ctx.fillStyle = '#faf8f4'; ctx.fillRect(0, 0, CARD_W, H);
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, 18, 18, CARD_W - 36, H - 36, 22); ctx.fill();
+      ctx.strokeStyle = '#e6e1d8'; ctx.lineWidth = 1.5; ctx.stroke();
+      var x = PAD + 8, y = 48, innerW = CARD_W - (PAD + 8) * 2;
+      var same = pages.filter(function (p) { return p.profile.id === page.profile.id; });
+      var pageNum = same.indexOf(page) + 1;
+      var totalNum = same.length;
+
+      page.blocks.forEach(function (b) {
+        if (b.type === 'header') {
+          ctx.fillStyle = '#2c2a27'; ctx.font = F_TITLE;
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillText('食物忌口与偏好', x, y + 32);
+          y += 46;
+          ctx.fillStyle = '#8a857c'; ctx.font = F_SUB;
+          ctx.fillText('档案：' + page.profile.name + '  ·  ' + formatDate(new Date()), x, y + 18);
+          y += 34;
+          if (b.hasSevere) {
+            ctx.fillStyle = '#fdeceb';
+            roundRect(ctx, x, y, innerW, 44, 10); ctx.fill();
+            ctx.strokeStyle = '#f0bcb6'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = '#c0392b'; ctx.font = F_WARN;
+            ctx.fillText('⚠ 含严重过敏项，请务必避开（微量也不行）', x + 14, y + 28);
+            y += 54;
+          }
+          y += 8;
+        } else if (b.type === 'group') {
+          var color = b.sectionType === 'avoid' ? '#c0392b' : '#2e7d5b';
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.arc(x + 8, y + 20, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.font = F_GROUP; ctx.fillStyle = color;
+          ctx.fillText(b.title, x + 24, y + 28);
+          ctx.font = F_SUB; ctx.fillStyle = '#a09889';
+          var label = '共 ' + b.count + ' 项';
+          var tw = ctx.measureText(label).width;
+          ctx.fillText(label, x + innerW - tw, y + 27);
+          y += b.height;
+        } else if (b.type === 'item') {
+          var it = b.it;
+          var isAvoid = b.sectionType === 'avoid';
+          var barColor = isAvoid ? '#c0392b' : '#2e7d5b';
+          var bgColor = isAvoid ? (b.severe ? '#fdeceb' : '#fff6f5') : '#f2faf6';
+          var itemH = b.height;
+          ctx.fillStyle = bgColor;
+          roundRect(ctx, x, y, innerW, itemH - 10, 12); ctx.fill();
+          ctx.strokeStyle = b.severe ? '#efb4ae' : '#ece7df'; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.fillStyle = barColor;
+          roundRect(ctx, x, y + 6, 5, itemH - 22, 3); ctx.fill();
+          var tx = x + 18, ty = y + 14;
+          b.headLines.forEach(function (hl) {
+            if (hl.name) {
+              ctx.font = F_NAME; ctx.fillStyle = barColor;
+              var nw = ctx.measureText(hl.name).width;
+              ctx.fillText(hl.name, tx, ty + 24);
+              if (hl.tag) {
+                ctx.font = F_TAG;
+                var tW = ctx.measureText(hl.tag).width;
+                var tagX = tx + nw + 12, tagY = ty + 4;
+                ctx.fillStyle = hl.severe ? '#c0392b' : '#efeae0';
+                roundRect(ctx, tagX, tagY, tW + 16, 25, 12); ctx.fill();
+                ctx.fillStyle = hl.severe ? '#ffffff' : '#8a857c';
+                ctx.fillText(hl.tag, tagX + 8, tagY + 18);
+              }
+            } else if (hl.tag) {
+              ctx.font = F_TAG;
+              var tW2 = ctx.measureText(hl.tag).width;
+              ctx.fillStyle = hl.severe ? '#c0392b' : '#efeae0';
+              roundRect(ctx, tx, ty + 4, tW2 + 16, 25, 12); ctx.fill();
+              ctx.fillStyle = hl.severe ? '#ffffff' : '#8a857c';
+              ctx.fillText(hl.tag, tx + 8, ty + 18);
+            }
+            ty += b.nameLineH;
+          });
+          if (b.noteLines.length) {
+            var noteTop = ty + 4;
+            var noteH = b.noteLines.length * 26 + 18;
+            ctx.fillStyle = '#faf8f4';
+            roundRect(ctx, tx, noteTop, innerW - 32, noteH, 9); ctx.fill();
+            ctx.strokeStyle = '#e8e3d9'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1; ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.font = F_NOTE; ctx.fillStyle = '#6f6a61';
+            var lineY = noteTop + 24;
+            b.noteLines.forEach(function (ln) { ctx.fillText(ln, tx + 12, lineY); lineY += 26; });
+          }
+          y += itemH;
+        } else if (b.type === 'empty') {
+          ctx.font = F_SUB; ctx.fillStyle = '#a09889';
+          ctx.fillText('（暂无记录）', x, y + 32);
+          y += b.height;
+        }
+      });
+
+      ctx.font = F_FOOT; ctx.fillStyle = '#b0a89a';
+      var footL = '食物忌口与偏好';
+      var footR = '第 ' + pageNum + ' / ' + totalNum + ' 页';
+      var frW = ctx.measureText(footR).width;
+      ctx.fillText(footL, x, H - 34);
+      ctx.fillText(footR, x + innerW - frW, H - 34);
+
+      results.push({
+        profileName: page.profile.name, page: pageNum, total: totalNum,
+        dataUrl: canvas.toDataURL('image/png')
+      });
+    });
+    return results;
+  }
+
+  function generateEmergencyCard() {
+    var profiles = profilesForScope(exportScope);
+    var severeItems = [];
+    profiles.forEach(function (p) {
+      p.items.forEach(function (it) {
+        if (it.type === 'avoid' && isSevere(it)) {
+          severeItems.push({ name: it.name, profile: p.name });
+        }
+      });
+    });
+
+    var CARD_W = 720, PAD = 40, SCALE = 2;
+    var innerW = CARD_W - PAD * 2;
+    var mCanvas = document.createElement('canvas');
+    var mctx = mCanvas.getContext('2d');
+    mctx.font = '800 30px ' + FONT_BASE;
+
+    var lines = [];
+    var titleH = 84;
+    var tipH = severeItems.length ? 0 : 46;
+    severeItems.forEach(function (s) {
+      var text = (profiles.length > 1 ? '[' + s.profile + '] ' : '') + s.name;
+      lines.push(wrapText(mctx, text, innerW - 40));
+    });
+    var bodyH = 0;
+    lines.forEach(function (ls) { bodyH += ls.length * 40 + 18; });
+    var footerH = 40;
+    var H = Math.max(240, titleH + tipH + bodyH + footerH + PAD);
+
+    var canvas = document.createElement('canvas');
+    canvas.width = CARD_W * SCALE; canvas.height = H * SCALE;
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+
+    ctx.fillStyle = '#c0392b';
+    ctx.fillRect(0, 0, CARD_W, H);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '800 38px ' + FONT_BASE;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('⚠ 严重过敏警示', PAD, PAD + 40);
+    ctx.font = '600 18px ' + FONT_BASE;
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillText('以下食物务必完全避开（微量也不行）', PAD, PAD + 68);
+
+    var y = PAD + titleH;
+
+    if (!severeItems.length) {
+      ctx.font = '700 22px ' + FONT_BASE;
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillText('当前档案暂无严重过敏项', PAD, y + 30);
+    } else {
+      ctx.font = '800 30px ' + FONT_BASE;
+      lines.forEach(function (ls) {
+        ctx.fillStyle = 'rgba(255,255,255,0.16)';
+        roundRect(ctx, PAD, y, innerW, ls.length * 40 + 18, 12); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        var lineY = y + 40;
+        ls.forEach(function (ln) { ctx.fillText(ln, PAD + 20, lineY); lineY += 40; });
+        y += ls.length * 40 + 28;
+      });
+    }
+
+    ctx.font = '500 14px ' + FONT_BASE;
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillText('生成时间：' + formatDate(new Date()), PAD, H - PAD + 8);
+
+    return {
+      profileName: profiles.length === 1 ? profiles[0].name : '全部档案',
+      page: 1, total: 1,
+      dataUrl: canvas.toDataURL('image/png')
+    };
+  }
+
+  function renderCardPreview(images) {
+    cardPreview.innerHTML = '';
+    if (!images.length) {
+      cardPreview.innerHTML = '<div class="picker-empty">暂无卡片</div>';
+      return;
+    }
+    images.forEach(function (img, idx) {
+      var wrap = document.createElement('div');
+      wrap.className = 'card-page';
+      wrap.innerHTML =
+        '<img src="' + img.dataUrl + '" alt="食物忌口与偏好卡片">' +
+        '<div class="card-page-bar">' +
+          '<span>' + esc(img.profileName) + ' · 第 ' + img.page + '/' + img.total + ' 页</span>' +
+          '<button type="button" data-idx="' + idx + '">下载此页</button>' +
+        '</div>';
+      cardPreview.appendChild(wrap);
+    });
+  }
+
+  function generateCardsForScope() {
+    var profiles = profilesForScope(exportScope);
+    var images = generateCardPages(profiles);
+    currentCardImages = images;
+    renderCardPreview(images);
+    if (!images.length) toast('暂无可生成的卡片');
+    else toast('已生成 ' + images.length + ' 张图片卡片');
+  }
+
+  function refreshExportContent() {
+    exportText.value = buildExportText(exportScope);
+    takeoutText.value = buildTakeoutNote(exportScope);
+    generateCardsForScope();
+  }
+  function openExport() {
+    exportModal.classList.add('show');
+    exportModal.setAttribute('aria-hidden', 'false');
+    refreshExportContent();
+  }
+  function closeExport() {
+    exportModal.classList.remove('show');
+    exportModal.setAttribute('aria-hidden', 'true');
+  }
+
+  function shareText() {
+    var text = exportText.value;
+    if (!text) { toast('没有可分享的内容'); return; }
+    if (navigator.share) {
+      navigator.share({ title: '食物忌口与偏好', text: text }).then(function () {
+        toast('已打开系统分享');
+      }, function (err) {
+        if (err && err.name === 'AbortError') return;
+        toast('系统分享不可用，请使用“复制文本”');
+      });
+    } else toast('当前环境不支持系统分享，请使用“复制文本”');
+  }
+
+  function openProfileModal(mode) {
+    profileModalMode = mode;
+    if (mode === 'rename') {
+      profileModalTitle.textContent = '重命名档案';
+      profileNameInput.value = activeProfile().name;
+    } else {
+      profileModalTitle.textContent = '新增档案';
+      profileNameInput.value = '';
+    }
+    presetChips.innerHTML = PRESET_PROFILES.map(function (n) {
+      return '<button type="button" class="preset-chip" data-name="' + esc(n) + '">' + esc(n) + '</button>';
+    }).join('');
+    profileModal.classList.add('show');
+    profileModal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { profileNameInput.focus(); }, 50);
+  }
+  function closeProfileModal() {
+    profileModal.classList.remove('show');
+    profileModal.setAttribute('aria-hidden', 'true');
+  }
+  function saveProfileModal() {
+    var name = profileNameInput.value.trim();
+    if (!name) {
+      profileNameInput.classList.add('shake');
+      setTimeout(function () { profileNameInput.classList.remove('shake'); }, 400);
+      toast('请输入档案名称');
+      return;
+    }
+    if (profileModalMode === 'rename') {
+      var cur = activeProfile();
+      var dup = db.profiles.some(function (p) { return p.id !== cur.id && p.name === name; });
+      if (dup) { toast('已有同名档案'); return; }
+      cur.name = name; saveDB(); renderProfileTabs(); updateStats();
+      toast('已重命名为：' + name);
+    } else {
+      var exists = db.profiles.some(function (p) { return p.name === name; });
+      if (exists) { toast('已有同名档案，换个名字吧'); return; }
+      var p = { id: profileId(), name: name, items: [] };
+      db.profiles.push(p); db.activeId = p.id;
+      saveDB(); selected.clear(); render(); renderPicker();
+      toast('已新增档案：' + name);
+    }
+    closeProfileModal();
+  }
+
+  function fillFoodCatSelect(selectedCat) {
+    var cats = getCategories();
+    foodCatSelect.innerHTML = cats.map(function (cat) {
+      return '<option value="' + esc(cat) + '">' + esc(cat) + '</option>';
+    }).join('');
+    if (selectedCat && cats.indexOf(selectedCat) !== -1) foodCatSelect.value = selectedCat;
+  }
+
+  function renderCustomFoodList() {
+    var cat = foodCatSelect.value;
+    var list = (db.customFoods || []).filter(function (f) { return f.cat === cat; });
+    customFoodTitle.textContent = '「' + cat + '」下的自定义食物（' + list.length + '）';
+    if (!list.length) {
+      customFoodList.innerHTML = '<div class="custom-food-empty">暂无自定义食物</div>';
+      return;
+    }
+    customFoodList.innerHTML = list.map(function (f) {
+      return '<div class="custom-food-row">' +
+               '<span class="cf-name">' + esc(f.name) + '</span>' +
+               '<button type="button" class="cf-mini" data-action="edit" data-id="' + esc(f.id) + '">修改</button>' +
+               '<button type="button" class="cf-mini danger" data-action="delete" data-id="' + esc(f.id) + '">删除</button>' +
+             '</div>';
+    }).join('');
+  }
+
+  function updateFoodModalForCat(cat) {
+    foodModalTitle.textContent = '编辑「' + cat + '」分类食物';
+    if (isCustomCategory(cat)) {
+      catManageRow.style.display = 'flex';
+      foodModalTip.textContent = '可往该分类新增食物，也可以重命名、上移/下移或删除这个自定义大类。';
+    } else {
+      catManageRow.style.display = 'none';
+      foodModalTip.textContent = '可往该分类新增食物，也可以修改或删除下方的自定义食物。';
+    }
+    renderCustomFoodList();
+  }
+
+  function openFoodModal(cat) {
+    editingFoodId = null;
+    foodNameInput.value = '';
+    foodNameInput.placeholder = '例如：烤冷面、冬阴功…';
+    foodSaveBtn.textContent = '保存新增';
+    fillFoodCatSelect(cat);
+    updateFoodModalForCat(foodCatSelect.value);
+    foodModal.classList.add('show');
+    foodModal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { foodNameInput.focus(); }, 50);
+  }
+  function closeFoodModal() {
+    foodModal.classList.remove('show');
+    foodModal.setAttribute('aria-hidden', 'true');
+    editingFoodId = null;
+  }
+
+  function saveFoodModal() {
+    var name = foodNameInput.value.trim();
+    var cat = foodCatSelect.value;
+    if (!name) {
+      foodNameInput.classList.add('shake');
+      setTimeout(function () { foodNameInput.classList.remove('shake'); }, 400);
+      toast('请输入食物名称');
+      return;
+    }
+    if (editingFoodId) {
+      var target = db.customFoods.filter(function (f) { return f.id === editingFoodId; })[0];
+      if (!target) { toast('未找到要修改的食物'); return; }
+      var oldName = target.name, oldCat = target.cat;
+      var dup = getAllFoods().some(function (f) {
+        if (f.custom && f.id === editingFoodId) return false;
+        return f.name === name && f.cat === cat;
+      });
+      if (dup) { toast('该分类里已经有「' + name + '」了'); return; }
+      target.name = name; target.cat = cat;
+      db.profiles.forEach(function (p) {
+        p.items.forEach(function (it) {
+          if (it.foodId === target.id) { it.name = name; it.category = cat; }
+        });
+      });
+      saveDB();
+      editingFoodId = null;
+      foodNameInput.value = '';
+      foodSaveBtn.textContent = '保存新增';
+      updateFoodModalForCat(cat);
+      renderPicker(true); render();
+      toast('已修改为：' + name);
+    } else {
+      var exists = getAllFoods().some(function (f) { return f.name === name && f.cat === cat; });
+      if (exists) { toast('这个分类里已经有「' + name + '」了'); return; }
+      db.customFoods.push({ id: customFoodId(), name: name, cat: cat, custom: true });
+      saveDB();
+      foodNameInput.value = '';
+      renderCustomFoodList();
+      renderPicker(true);
+      toast('已新增食物：' + name + '（' + cat + '）');
+      setTimeout(function () { scrollToFood(name, cat); }, 80);
+    }
+  }
+
+  function scrollToFood(name, cat) {
+    var chips = picker.querySelectorAll('.chip');
+    for (var i = 0; i < chips.length; i++) {
+      var f = getFoodById(chips[i].dataset.fid);
+      if (f && f.name === name && f.cat === cat) {
+        chips[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
+    }
+  }
+  function scrollToCategory(cat) {
+    var g = picker.querySelector('.food-group[data-cat="' + cssEscape(cat) + '"]');
+    if (g) g.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  function deleteCustomFood(id) {
+    var target = db.customFoods.filter(function (f) { return f.id === id; })[0];
+    if (!target) return;
+    if (!window.confirm('确定删除自定义食物「' + target.name + '」吗？')) return;
+    db.customFoods = db.customFoods.filter(function (f) { return f.id !== id; });
+    selected.delete(id);
+    saveDB();
+    renderCustomFoodList(); renderPicker(true); render();
+    toast('已删除自定义食物：' + target.name);
+  }
+
+  function openCatModal(mode, oldName) {
+    catModalMode = mode;
+    catEditOldName = oldName || '';
+    if (mode === 'rename') {
+      catModalTitle.textContent = '重命名大类';
+      catModalTip.textContent = '修改后，该大类下的食物与已记录条目会同步更新分类名称。';
+      catNameInput.value = oldName || '';
+      catSaveBtn.textContent = '保存修改';
+    } else {
+      catModalTitle.textContent = '新增食物大类';
+      catModalTip.textContent = '添加后会在食物选择区生成一个新的大类，可继续点「✎ 编辑」往里面加食物。';
+      catNameInput.value = '';
+      catSaveBtn.textContent = '保存大类';
+    }
+    catModal.classList.add('show');
+    catModal.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { catNameInput.focus(); }, 50);
+  }
+  function closeCatModal() {
+    catModal.classList.remove('show');
+    catModal.setAttribute('aria-hidden', 'true');
+    catModalMode = 'add';
+    catEditOldName = '';
+  }
+
+  function saveCatModal() {
+    var name = catNameInput.value.trim();
+    if (!name) {
+      catNameInput.classList.add('shake');
+      setTimeout(function () { catNameInput.classList.remove('shake'); }, 400);
+      toast('请输入大类名称');
+      return;
+    }
+    var allCats = getCategories();
+    if (catModalMode === 'rename') {
+      var dup = allCats.some(function (c) { return c !== catEditOldName && c === name; });
+      if (dup) { toast('已有同名大类'); return; }
+      var oldCat = catEditOldName;
+      db.customCategories = db.customCategories.map(function (c) { return c === oldCat ? name : c; });
+      db.customFoods.forEach(function (f) { if (f.cat === oldCat) f.cat = name; });
+      db.profiles.forEach(function (p) {
+        p.items.forEach(function (it) { if (it.category === oldCat) it.category = name; });
+      });
+      if (collapsedCats.has(oldCat)) { collapsedCats.delete(oldCat); collapsedCats.add(name); }
+      saveDB();
+      renderPicker(true); render();
+      if (foodModal.classList.contains('show')) openFoodModal(name);
+      closeCatModal();
+      toast('已重命名为：' + name);
+    } else {
+      if (allCats.indexOf(name) !== -1) { toast('已经有这个大类了'); return; }
+      db.customCategories.push(name);
+      collapsedCats.delete(name);
+      saveDB();
+      renderPicker();
+      closeCatModal();
+      openFoodModal(name);
+      toast('已新增大类：' + name + '，可继续添加食物');
+      setTimeout(function () { scrollToCategory(name); }, 120);
+    }
+  }
+
+  function deleteCurrentCustomCategory() {
+    var cat = foodCatSelect.value;
+    if (!isCustomCategory(cat)) { toast('默认大类不能删除'); return; }
+    if (!window.confirm(
+      '确定删除自定义大类「' + cat + '」吗？\n' +
+      '该大类下的自定义食物会移动到「调味 / 其他」，已记录条目的分类也会同步改为「调味 / 其他」。'
+    )) return;
+    db.customCategories = db.customCategories.filter(function (c) { return c !== cat; });
+    db.customFoods.forEach(function (f) { if (f.cat === cat) f.cat = '调味 / 其他'; });
+    db.profiles.forEach(function (p) {
+      p.items.forEach(function (it) { if (it.category === cat) it.category = '调味 / 其他'; });
+    });
+    collapsedCats.delete(cat);
+    saveDB();
+    renderPicker(true); render();
+    closeFoodModal();
+    toast('已删除大类：' + cat);
+  }
+
+  function moveCurrentCategory(dir) {
+    var cat = foodCatSelect.value;
+    if (!isCustomCategory(cat)) { toast('仅支持调整自定义大类顺序'); return; }
+    var idx = db.customCategories.indexOf(cat);
+    if (idx === -1) return;
+    var newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= db.customCategories.length) {
+      toast(dir < 0 ? '已经是最前面了' : '已经是最后面了');
+      return;
+    }
+    var arr = db.customCategories.slice();
+    var tmp = arr[idx]; arr[idx] = arr[newIdx]; arr[newIdx] = tmp;
+    db.customCategories = arr;
+    saveDB();
+    renderPicker(true);
+    toast('已' + (dir < 0 ? '上移' : '下移'));
+  }
+
+  function openTemplateModal() {
+    templateList.innerHTML = DIET_TEMPLATES.map(function (t) {
+      return '<div class="template-row" data-id="' + esc(t.id) + '">' +
+               '<div class="template-info">' +
+                 '<div class="template-title-row">' +
+                   '<div class="template-name">' + esc(t.name) + '</div>' +
+                   '<span class="template-count">' + t.foods.length + ' 项</span>' +
+                 '</div>' +
+                 '<div class="template-desc">' + esc(t.desc) + '</div>' +
+               '</div>' +
+               '<div class="template-apply">应用</div>' +
+             '</div>';
+    }).join('');
+    templateList.scrollTop = 0;
+    templateModal.classList.add('show');
+    templateModal.setAttribute('aria-hidden', 'false');
+  }
+  function closeTemplateModal() {
+    templateModal.classList.remove('show');
+    templateModal.setAttribute('aria-hidden', 'true');
+  }
+
+  function applyTemplate(tpl) {
+    var p = activeProfile();
+    if (!window.confirm(
+      '确定把「' + tpl.name + '」模板作为忌口加入档案「' + p.name + '」吗？\n' +
+      '已存在的食物会自动跳过。'
+    )) return;
+
+    var added = 0, skipped = 0;
+    tpl.foods.forEach(function (name) {
+      var food = getFoodByName(name);
+      if (!food) return;
+      var exists = p.items.some(function (i) {
+        return i.type === 'avoid' && i.foodId === food.id;
+      });
+      if (exists) { skipped++; return; }
+      p.items.push({
+        id: itemId(),
+        foodId: food.id,
+        name: food.name,
+        category: food.cat,
+        type: 'avoid',
+        note: '其他',
+        severity: 'normal',
+        createdAt: Date.now()
+      });
+      added++;
+    });
+
+    saveDB();
+    render();
+    renderPicker(true);
+    closeTemplateModal();
+
+    if (added) toast('已从模板添加 ' + added + ' 项' + (skipped ? '，跳过 ' + skipped + ' 项已存在' : ''));
+    else toast('模板中的食物都已经在列表里了');
+  }
+
+  function openBackupModal() {
+    backupModal.classList.add('show');
+    backupModal.setAttribute('aria-hidden', 'false');
+  }
+  function closeBackupModal() {
+    backupModal.classList.remove('show');
+    backupModal.setAttribute('aria-hidden', 'true');
+  }
+  function exportBackup() {
+    var data = {
+      app: 'diet-preference',
+      version: 4,
+      exportedAt: new Date().toISOString(),
+      customFoods: db.customFoods,
+      customCategories: db.customCategories,
+      profiles: db.profiles.map(function (p) {
+        return { id: p.id, name: p.name, items: p.items };
+      })
+    };
+    downloadFile('食物忌口备份_' + dateStamp() + '.json',
+                 JSON.stringify(data, null, 2),
+                 'application/json;charset=utf-8');
+  }
+  function importBackup(mode) {
+    backupFileInput.value = '';
+    backupFileInput.onchange = function () {
+      var file = backupFileInput.files && backupFileInput.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var data = JSON.parse(String(reader.result || ''));
+          if (!data || !Array.isArray(data.profiles)) {
+            toast('备份文件格式不正确');
+            return;
+          }
+          applyBackup(data, mode);
+        } catch (e) {
+          toast('备份文件解析失败');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    };
+    backupFileInput.click();
+  }
+  function applyBackup(data, mode) {
+    var incomingFoods = Array.isArray(data.customFoods) ? data.customFoods : [];
+    var incomingCats = Array.isArray(data.customCategories) ? data.customCategories : [];
+    var incomingProfiles = data.profiles.map(function (p) {
+      return {
+        id: p.id || profileId(),
+        name: p.name || '未命名',
+        items: (p.items || []).map(function (it) {
+          var fid = it.foodId || findOrCreateFoodId(it.name, it.category);
+          return {
+            id: it.id || itemId(),
+            foodId: fid,
+            name: it.name,
+            category: it.category || '其他',
+            type: it.type === 'prefer' ? 'prefer' : 'avoid',
+            note: it.note || '',
+            severity: it.severity || deriveSeverity(it.type === 'prefer' ? 'prefer' : 'avoid', it.note || ''),
+            createdAt: it.createdAt || Date.now()
+          };
+        }).filter(function (x) { return x.name; })
+      };
+    });
+
+    if (mode === 'replace') {
+      if (!window.confirm('覆盖会丢失当前全部数据，确定继续吗？')) return;
+      var needFoodIds = new Set();
+      incomingProfiles.forEach(function (p) {
+        p.items.forEach(function (it) { needFoodIds.add(it.foodId); });
+      });
+      var finalFoods = incomingFoods.slice();
+      var finalCats = incomingCats.slice();
+      needFoodIds.forEach(function (fid) {
+        if (getFoodById(fid)) return;
+        var found = null;
+        incomingProfiles.forEach(function (p) {
+          p.items.forEach(function (it) { if (it.foodId === fid) found = it; });
+        });
+        if (found && finalFoods.every(function (f) { return f.id !== fid; })) {
+          finalFoods.push({ id: fid, name: found.name, cat: found.category || '调味 / 其他', custom: true });
+          if (finalCats.indexOf(found.category) === -1 && CAT_ORDER.indexOf(found.category) === -1) {
+            finalCats.push(found.category);
+          }
+        }
+      });
+      db.customFoods = finalFoods;
+      db.customCategories = finalCats;
+      db.profiles = incomingProfiles;
+      db.activeId = incomingProfiles[0].id;
+      saveDB(); selected.clear(); renderPicker(); render();
+      closeBackupModal();
+      toast('已覆盖导入');
+      return;
+    }
+
+    incomingCats.forEach(function (c) {
+      if (db.customCategories.indexOf(c) === -1 && CAT_ORDER.indexOf(c) === -1) {
+        db.customCategories.push(c);
+      }
+    });
+    incomingFoods.forEach(function (f) {
+      var dup = db.customFoods.some(function (x) {
+        return (f.id && x.id === f.id) || (x.name === f.name && x.cat === f.cat);
+      });
+      if (!dup) db.customFoods.push({ id: f.id || customFoodId(), name: f.name, cat: f.cat || '调味 / 其他', custom: true });
+    });
+    incomingProfiles.forEach(function (p) {
+      var target = db.profiles.filter(function (x) {
+        return (p.id && x.id === p.id) || x.name === p.name;
+      })[0];
+      if (!target) {
+        db.profiles.push({ id: p.id || profileId(), name: p.name, items: p.items });
+      } else {
+        p.items.forEach(function (it) {
+          var dup = target.items.some(function (x) {
+            return x.type === it.type && x.foodId === it.foodId;
+          });
+          if (!dup) target.items.push(it);
+        });
+      }
+    });
+    saveDB(); selected.clear(); renderPicker(); render();
+    closeBackupModal();
+    toast('已合并导入');
+  }
+
+  profileTabs.addEventListener('click', function (e) {
+    var tab = e.target.closest('.profile-tab');
+    if (!tab) return;
+    if (tab.dataset.id === db.activeId) return;
+    db.activeId = tab.dataset.id;
+    saveDB(); selected.clear(); renderPicker(); render();
+  });
+
+  addProfileBtn.addEventListener('click', function () { openProfileModal('add'); });
+  renameProfileBtn.addEventListener('click', function () { openProfileModal('rename'); });
+  deleteProfileBtn.addEventListener('click', function () {
+    if (db.profiles.length <= 1) { toast('至少保留一个档案'); return; }
+    var p = activeProfile();
+    if (!window.confirm('确定删除档案「' + p.name + '」及其 ' + p.items.length + ' 条记录吗？')) return;
+    db.profiles = db.profiles.filter(function (x) { return x.id !== p.id; });
+    db.activeId = db.profiles[0].id;
+    saveDB(); selected.clear(); renderPicker(); render();
+    toast('已删除档案：' + p.name);
+  });
+
+  seg.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-type]');
+    if (!btn) return;
+    if (currentType === btn.dataset.type) return;
+    currentType = btn.dataset.type;
+    seg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+    pickerWrap.dataset.type = currentType;
+    selected.clear();
+    renderNotes();
+    renderPicker();
+  });
+
+  foodSearch.addEventListener('input', function () {
+    searchClear.classList.toggle('show', foodSearch.value.length > 0);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { renderPicker(); }, 120);
+  });
+  searchClear.addEventListener('click', function () {
+    foodSearch.value = '';
+    searchClear.classList.remove('show');
+    renderPicker();
+    foodSearch.focus();
+  });
+  onlyUnselected.addEventListener('change', function () { renderPicker(); });
+
+  collapseAllBtn.addEventListener('click', function () {
+    var groups = picker.querySelectorAll('.food-group');
+    if (!groups.length) return;
+    var anyExpanded = false;
+    groups.forEach(function (g) { if (!g.classList.contains('collapsed')) anyExpanded = true; });
+    if (anyExpanded) {
+      groups.forEach(function (g) {
+        g.classList.add('collapsed');
+        if (g.dataset.cat) collapsedCats.add(g.dataset.cat);
+      });
+      collapseAllBtn.textContent = '全部展开';
+    } else {
+      groups.forEach(function (g) {
+        g.classList.remove('collapsed');
+        if (g.dataset.cat) collapsedCats.delete(g.dataset.cat);
+      });
+      collapseAllBtn.textContent = '全部折叠';
+    }
+  });
+
+  templateBtn.addEventListener('click', openTemplateModal);
+  addCategoryBtn.addEventListener('click', function () { openCatModal('add'); });
+
+  picker.addEventListener('click', function (e) {
+    var editBtn = e.target.closest('.group-edit-btn');
+    if (editBtn) { openFoodModal(editBtn.dataset.cat); return; }
+
+    var toggle = e.target.closest('.group-toggle');
+    if (toggle) {
+      var group = toggle.closest('.food-group');
+      if (!group) return;
+      var cat = group.dataset.cat;
+      var collapsed = group.classList.toggle('collapsed');
+      if (collapsed) collapsedCats.add(cat);
+      else collapsedCats.delete(cat);
+      updateCollapseAllBtn();
+      return;
+    }
+
+    var allBtn = e.target.closest('.group-all-btn');
+    if (allBtn) {
+      if (allBtn.disabled) return;
+      var cat2 = allBtn.dataset.cat;
+      var group2 = picker.querySelector('.food-group[data-cat="' + cssEscape(cat2) + '"]');
+      if (!group2) return;
+      var chips = group2.querySelectorAll('.chip');
+      var names = [];
+      chips.forEach(function (c) { names.push({ fid: c.dataset.fid, el: c }); });
+      if (!names.length) return;
+      var allSel = names.every(function (n) { return selected.has(n.fid); });
+      names.forEach(function (n) {
+        if (allSel) selected.delete(n.fid);
+        else selected.add(n.fid);
+        n.el.classList.toggle('selected', selected.has(n.fid));
+      });
+      updateGroupUI(group2);
+      updateHint();
+      return;
+    }
+
+    var chip = e.target.closest('.chip');
+    if (!chip) return;
+    var fid = chip.dataset.fid;
+    if (selected.has(fid)) selected.delete(fid);
+    else selected.add(fid);
+    chip.classList.toggle('selected', selected.has(fid));
+    var group3 = chip.closest('.food-group');
+    updateGroupUI(group3);
+    updateHint();
+  });
+
+  function cssEscape(s) { return String(s).replace(/["\\]/g, '\\$&'); }
+
+  addBtn.addEventListener('click', addSelected);
+
+  finishBtn.addEventListener('click', function () {
+    var r = { added: 0, skipped: 0 };
+    if (selected.size) r = commitSelected();
+    if (!getItems().length) { toast('还没有可导出的记录，请先选择食物'); return; }
+    if (r.added && r.skipped) toast('已添加 ' + r.added + ' 项，跳过 ' + r.skipped + ' 项已存在');
+    else if (r.added) toast('已添加 ' + r.added + ' 项，正在打开导出');
+    exportScope = 'current';
+    syncScopeSeg();
+    openExport();
+  });
+
+  listEl.addEventListener('click', function (e) {
+    var editBtn = e.target.closest('.edit-btn');
+    if (editBtn) { openEditItem(editBtn.dataset.id); return; }
+    var delBtn = e.target.closest('.del-btn');
+    if (delBtn) { deleteItem(delBtn.dataset.id); return; }
+  });
+
+  document.querySelectorAll('.filter-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      filter = b.dataset.filter;
+      document.querySelectorAll('.filter-btn').forEach(function (x) {
+        x.classList.toggle('active', x === b);
+      });
+      render();
+    });
+  });
+
+  takeoutBtn.addEventListener('click', function () {
+    var text = buildTakeoutNote('current');
+    copyText(text, '外卖备注已复制');
+  });
+
+  exportBtn.addEventListener('click', function () {
+    if (!getItems().length && !selected.size) { toast('还没有可导出的内容'); return; }
+    if (selected.size) commitSelected();
+    exportScope = 'current';
+    syncScopeSeg();
+    openExport();
+  });
+
+  backupBtn.addEventListener('click', openBackupModal);
+
+  clearBtn.addEventListener('click', function () {
+    var p = activeProfile();
+    if (!p.items.length) { toast('当前档案已经是空的了'); return; }
+    if (window.confirm('确定要清空档案「' + p.name + '」的全部 ' + p.items.length + ' 条记录吗？')) {
+      p.items = [];
+      saveDB(); renderPicker(true); render();
+      toast('已清空档案：' + p.name);
+    }
+  });
+
+  modalClose.addEventListener('click', closeExport);
+  exportModal.addEventListener('click', function (e) { if (e.target === exportModal) closeExport(); });
+
+  function syncScopeSeg() {
+    scopeSeg.querySelectorAll('button').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.scope === exportScope);
+    });
+  }
+  scopeSeg.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-scope]');
+    if (!btn) return;
+    exportScope = btn.dataset.scope;
+    syncScopeSeg();
+    exportText.value = buildExportText(exportScope);
+    takeoutText.value = buildTakeoutNote(exportScope);
+    generateCardsForScope();
+  });
+
+  genCardBtn.addEventListener('click', generateCardsForScope);
+
+  genEmergencyBtn.addEventListener('click', function () {
+    var img = generateEmergencyCard();
+    currentCardImages = [img];
+    renderCardPreview([img]);
+    toast('已生成紧急卡');
+  });
+
+  downloadAllCardsBtn.addEventListener('click', function () {
+    if (!currentCardImages.length) { toast('请先生成图片卡片'); return; }
+    currentCardImages.forEach(function (img, idx) {
+      setTimeout(function () {
+        var safeName = img.profileName.replace(/[\\/:*?"<>|]/g, '_');
+        downloadDataUrl(
+          img.dataUrl,
+          '食物忌口与偏好_' + safeName + '_第' + img.page + '页_' + dateStamp() + '.png'
+        );
+      }, idx * 350);
+    });
+    toast('开始下载 ' + currentCardImages.length + ' 张图片');
+  });
+
+  cardPreview.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-idx]');
+    if (!btn) return;
+    var idx = parseInt(btn.dataset.idx, 10);
+    var img = currentCardImages[idx];
+    if (!img) return;
+    var safeName = img.profileName.replace(/[\\/:*?"<>|]/g, '_');
+    downloadDataUrl(
+      img.dataUrl,
+      '食物忌口与偏好_' + safeName + '_第' + img.page + '页_' + dateStamp() + '.png'
+    );
+  });
+
+  modalCopyTakeout.addEventListener('click', function () {
+    if (!takeoutText.value) takeoutText.value = buildTakeoutNote(exportScope);
+    copyText(takeoutText.value, '外卖备注已复制');
+  });
+
+  modalCopy.addEventListener('click', function () {
+    if (!exportText.value) exportText.value = buildExportText(exportScope);
+    copyText(exportText.value, '文本已复制');
+  });
+
+  modalDownloadTxt.addEventListener('click', function () {
+    downloadFile(
+      '食物忌口与偏好_' + (exportScope === 'all' ? '全部档案' : activeProfile().name) + '_' + dateStamp() + '.txt',
+      exportText.value || buildExportText(exportScope),
+      'text/plain;charset=utf-8'
+    );
+  });
+  modalDownloadCsv.addEventListener('click', function () {
+    downloadFile(
+      '食物忌口与偏好_' + (exportScope === 'all' ? '全部档案' : activeProfile().name) + '_' + dateStamp() + '.csv',
+      buildCsv(exportScope),
+      'text/csv;charset=utf-8'
+    );
+  });
+  modalShare.addEventListener('click', shareText);
+
+  profileModalClose.addEventListener('click', closeProfileModal);
+  profileCancelBtn.addEventListener('click', closeProfileModal);
+  profileSaveBtn.addEventListener('click', saveProfileModal);
+  profileModal.addEventListener('click', function (e) { if (e.target === profileModal) closeProfileModal(); });
+  presetChips.addEventListener('click', function (e) {
+    var chip = e.target.closest('.preset-chip');
+    if (!chip) return;
+    profileNameInput.value = chip.dataset.name;
+    profileNameInput.focus();
+  });
+  profileNameInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); saveProfileModal(); }
+  });
+
+  foodModalClose.addEventListener('click', closeFoodModal);
+  foodCancelBtn.addEventListener('click', closeFoodModal);
+  foodSaveBtn.addEventListener('click', saveFoodModal);
+  foodModal.addEventListener('click', function (e) { if (e.target === foodModal) closeFoodModal(); });
+  foodCatSelect.addEventListener('change', function () {
+    editingFoodId = null;
+    foodSaveBtn.textContent = '保存新增';
+    updateFoodModalForCat(foodCatSelect.value);
+  });
+  renameCatBtn.addEventListener('click', function () { openCatModal('rename', foodCatSelect.value); });
+  moveCatUpBtn.addEventListener('click', function () { moveCurrentCategory(-1); });
+  moveCatDownBtn.addEventListener('click', function () { moveCurrentCategory(1); });
+  deleteCatBtn.addEventListener('click', deleteCurrentCustomCategory);
+  foodNameInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); saveFoodModal(); }
+  });
+
+  customFoodList.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    var action = btn.dataset.action, id = btn.dataset.id;
+    if (action === 'delete') { deleteCustomFood(id); return; }
+    if (action === 'edit') {
+      var target = db.customFoods.filter(function (f) { return f.id === id; })[0];
+      if (!target) return;
+      editingFoodId = target.id;
+      foodNameInput.value = target.name;
+      foodCatSelect.value = target.cat;
+      foodSaveBtn.textContent = '保存修改';
+      foodModalTitle.textContent = '修改自定义食物';
+      foodModalTip.textContent = '修改名称或分类后点击“保存修改”。';
+      foodNameInput.focus();
+    }
+  });
+
+  catModalClose.addEventListener('click', closeCatModal);
+  catCancelBtn.addEventListener('click', closeCatModal);
+  catSaveBtn.addEventListener('click', saveCatModal);
+  catModal.addEventListener('click', function (e) { if (e.target === catModal) closeCatModal(); });
+  catNameInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); saveCatModal(); }
+  });
+
+  editItemClose.addEventListener('click', closeEditItem);
+  editItemCancel.addEventListener('click', closeEditItem);
+  editItemSave.addEventListener('click', saveEditItem);
+  editItemModal.addEventListener('click', function (e) { if (e.target === editItemModal) closeEditItem(); });
+  editItemSeg.addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-type]');
+    if (!btn) return;
+    editItemSeg.querySelectorAll('button').forEach(function (b) { b.classList.toggle('active', b === btn); });
+    editItemNote.innerHTML = (NOTES[btn.dataset.type] || []).map(function (n) {
+      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
+    }).join('');
+  });
+
+  templateModalClose.addEventListener('click', closeTemplateModal);
+  templateModal.addEventListener('click', function (e) { if (e.target === templateModal) closeTemplateModal(); });
+  templateList.addEventListener('click', function (e) {
+    var row = e.target.closest('.template-row');
+    if (!row) return;
+    var tpl = DIET_TEMPLATES.filter(function (t) { return t.id === row.dataset.id; })[0];
+    if (tpl) applyTemplate(tpl);
+  });
+
+  backupModalClose.addEventListener('click', closeBackupModal);
+  backupModal.addEventListener('click', function (e) { if (e.target === backupModal) closeBackupModal(); });
+  backupExportBtn.addEventListener('click', exportBackup);
+  backupImportMergeBtn.addEventListener('click', function () { importBackup('merge'); });
+  backupImportReplaceBtn.addEventListener('click', function () { importBackup('replace'); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (templateModal.classList.contains('show')) closeTemplateModal();
+    else if (backupModal.classList.contains('show')) closeBackupModal();
+    else if (editItemModal.classList.contains('show')) closeEditItem();
+    else if (catModal.classList.contains('show')) closeCatModal();
+    else if (foodModal.classList.contains('show')) closeFoodModal();
+    else if (profileModal.classList.contains('show')) closeProfileModal();
+    else if (exportModal.classList.contains('show')) closeExport();
+  });
+
+  renderNotes();
+  renderPicker();
+  render();
+})();
+</script>
+</body>
+</html>
