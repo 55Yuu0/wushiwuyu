@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>大学语文（第一学期）期末测试题库</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+    line-height: 1.7;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px 80px; }
+
+  header.top {
+    background: linear-gradient(135deg, #1e40af, #3b82f6);
+    color: #fff;
+    padding: 28px 16px 22px;
+    text-align: center;
+    box-shadow: 0 4px 18px rgba(30,64,175,.25);
+  }
+  header.top h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: 1px; }
+  header.top p { margin: 0; font-size: 13px; opacity: .9; }
+
+  .sticky {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255,255,255,.96);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid #e2e8f0;
+    padding: 10px 16px;
+    box-shadow: 0 2px 10px rgba(15,23,42,.06);
+  }
+  .sticky-inner {
+    max-width: 880px; margin: 0 auto;
+    display: flex; flex-wrap: wrap; align-items: center;
+    gap: 10px; justify-content: space-between;
+  }
+  .stat { font-size: 14px; color: #475569; }
+  .stat b { color: #1e40af; }
+  .btns { display: flex; gap: 8px; }
+  button {
+    font-family: inherit; font-size: 14px;
+    padding: 8px 18px; border-radius: 999px;
+    border: none; cursor: pointer;
+    transition: .18s; font-weight: 600;
+  }
+  button.primary { background: #2563eb; color: #fff; box-shadow: 0 3px 10px rgba(37,99,235,.35); }
+  button.primary:hover { background: #1d4ed8; transform: translateY(-1px); }
+  button.ghost { background: #e2e8f0; color: #334155; }
+  button.ghost:hover { background: #cbd5e1; }
+
+  .section-title {
+    margin: 32px 0 14px;
+    font-size: 18px; font-weight: 700; color: #1e40af;
+    border-left: 5px solid #3b82f6; padding-left: 12px;
+  }
+  .section-title small { font-weight: 400; color: #64748b; font-size: 13px; margin-left: 8px; }
+
+  .card {
+    background: #fff; border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 14px;
+    border: 1px solid #e2e8f0; border-left: 4px solid #cbd5e1;
+    transition: .2s; box-shadow: 0 1px 3px rgba(15,23,42,.05);
+  }
+  .card.correct { border-left-color: #22c55e; background: #f0fdf4; }
+  .card.incorrect { border-left-color: #ef4444; background: #fef2f2; }
+
+  .qhead { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 6px; }
+  .qnum {
+    flex: none; min-width: 30px; height: 26px; line-height: 26px;
+    text-align: center; background: #e0e7ff; color: #3730a3;
+    border-radius: 6px; font-size: 13px; font-weight: 700;
+  }
+  .qtext { font-size: 15px; font-weight: 500; }
+
+  .options { margin-left: 40px; }
+  .opt {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 9px 13px; margin: 7px 0;
+    border: 1px solid #e2e8f0; border-radius: 9px;
+    cursor: pointer; transition: .15s; font-size: 14.5px;
+  }
+  .opt:hover { background: #f8fafc; border-color: #cbd5e1; }
+  .opt input { margin-top: 4px; accent-color: #2563eb; cursor: pointer; }
+  .opt:has(input:checked) { background: #eff6ff; border-color: #93c5fd; }
+
+  .fill-wrap { margin-top: 8px; }
+  .fill-input {
+    width: 100%; padding: 10px 14px;
+    font-size: 15px; font-family: inherit;
+    border: 1px solid #cbd5e1; border-radius: 9px;
+    outline: none; transition: .15s;
+  }
+  .fill-input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.15); }
+  .fill-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .fill-row .fill-input { flex: 1; margin-top: 0; }
+  .blank-label {
+    flex: none; width: 48px; font-size: 13px;
+    color: #64748b; text-align: right;
+  }
+
+  .feedback {
+    margin-top: 10px; font-size: 14px;
+    padding: 8px 12px; border-radius: 8px;
+    display: none; line-height: 1.8;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #dcfce7; color: #166534; }
+  .feedback.no { background: #fee2e2; color: #991b1b; }
+  .feedback b { color: #0f172a; }
+
+  .result-panel {
+    display: none; margin-top: 26px;
+    background: #fff; border-radius: 14px; padding: 24px;
+    border: 2px solid #93c5fd;
+    box-shadow: 0 6px 24px rgba(37,99,235,.12);
+    text-align: center;
+  }
+  .result-panel.show { display: block; }
+  .result-panel .big { font-size: 40px; font-weight: 800; color: #1e40af; line-height: 1.2; }
+  .result-panel .sub { color: #475569; font-size: 14px; margin-top: 6px; }
+  .result-panel .detail { margin-top: 14px; font-size: 14px; color: #334155; }
+  .result-panel .detail span { display: inline-block; margin: 0 10px; }
+
+  .wrong-summary {
+    margin-top: 18px; text-align: left;
+    font-size: 13.5px; color: #475569;
+    max-height: 280px; overflow-y: auto;
+    border-top: 1px dashed #cbd5e1; padding-top: 14px;
+  }
+  .wrong-summary div { padding: 4px 0; }
+
+  @media (max-width: 600px) {
+    .options { margin-left: 0; }
+    header.top h1 { font-size: 18px; }
+    .blank-label { width: 44px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>大学语文（第一学期）期末测试题库</h1>
+  <p>选择题每题 1 分 · 填空题每题 2 分</p>
+</header>
+
+<div class="sticky">
+  <div class="sticky-inner">
+    <div class="stat">
+      <span id="progress">已作答 0 / 111</span>
+      <span id="scoreLine" style="margin-left:14px;"></span>
+    </div>
+    <div class="btns">
+      <button class="primary" id="submitBtn">提交并评分</button>
+      <button class="ghost" id="resetBtn">重新开始</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <h2 class="section-title">一、单项选择题 <small>共 62 题，每题 1 分</small></h2>
+  <div id="mcqBox"></div>
+
+  <h2 class="section-title">二、填空题 <small>共 49 题，每题 2 分</small></h2>
+  <div id="fillBox"></div>
+
+  <div class="result-panel" id="resultPanel">
+    <div class="big" id="bigScore">0</div>
+    <div class="sub" id="subScore"></div>
+    <div class="detail" id="detailScore"></div>
+    <div class="wrong-summary" id="wrongSummary"></div>
+  </div>
+</div>
+
+<script>
+/* ==================== 数据 ==================== */
+const LETTERS = ['A','B','C','D'];
+
+const mcqData = [
+  {q:"《诗经》的体例中，《采葛》出自（ ）", o:["王风","郑风","小雅","大雅"], a:0},
+  {q:"《褰裳》的诗歌题材是（ ）", o:["边塞征战诗","女子婚恋抒情诗","农事诗","祭祀诗"], a:1},
+  {q:"“一日不见，如三秋兮”中“三秋”指（ ）", o:["三年","三个月","三个秋天（九个月），形容时间极长","三个季节"], a:2},
+  {q:"《褰裳》中“褰裳”的词义是（ ）", o:["提起衣裳","穿上新衣","渡河小船","路边草木"], a:0},
+  {q:"《东山》主要描写的内容是（ ）", o:["青年男女相思之情","征人久役归乡的复杂心情","赞美自然风光","批判社会战乱"], a:1},
+  {q:"《采葛》全诗层层递进的情感变化顺序正确的是（ ）", o:["三月→三秋→三岁","三秋→三月→三岁","三岁→三秋→三月","三月→三岁→三秋"], a:0},
+  {q:"《褰裳》“子不我思”一句的句式是（ ）", o:["被动句","宾语前置句（不思念我）","判断句","省略句"], a:1},
+  {q:"下列关于《诗经》艺术手法错误的是（ ）", o:["多用重章叠句","语言质朴通俗","句式以四言为主","全部为七言句式"], a:3},
+  {q:"《东山》贯穿全诗的核心情感是（ ）", o:["厌恶战争、思念家乡、归乡喜悦又忐忑","壮志豪情、渴望征战","对官场不满、怀才不遇","感叹时光流逝"], a:0},
+  {q:"三篇诗歌情感对应正确的一组是（ ）", o:["《采葛》旷达洒脱 | 《褰裳》深切相思 | 《东山》思乡厌战","《采葛》深切相思 | 《褰裳》洒脱直率 | 《东山》思乡厌战","《采葛》思乡愁苦 | 《褰裳》哀怨悲苦 | 《东山》热烈奔放","三篇均为纯粹的爱情甜蜜诗"], a:1},
+  {q:"贯穿全诗、串联景物与情感的核心意象是（ ）", o:["江水","落花","明月","白云"], a:2},
+  {q:"“月照花林皆似霰”中“霰”的意思是（ ）", o:["月光","雪珠、小冰粒","花瓣","露水"], a:1},
+  {q:"“但见长江送流水”中“但见”的意思是（ ）", o:["但是看见","只见","看见","盼望看见"], a:1},
+  {q:"“青枫浦上不胜愁”中“胜”的意思是（ ）", o:["胜过","尽","承受、经受","优美"], a:2},
+  {q:"“江畔何人初见月？江月何年初照人？”主要表达的是（ ）", o:["对美景的赞叹","对宇宙起源和人生的思考","思乡的痛苦","怀才不遇的苦闷"], a:1},
+  {q:"“可怜楼上月徘徊”主要运用的修辞手法是（ ）", o:["比喻","夸张","拟人","借代"], a:2},
+  {q:"下列诗句中，直接写游子、思妇两地相思的是（ ）", o:["江天一色无纤尘，皎皎空中孤月轮","谁家今夜扁舟子？何处相思明月楼","空里流霜不觉飞，汀上白沙看不见","春江潮水连海平，海上明月共潮生"], a:1},
+  {q:"下列对全诗情感基调概括最恰当的一项是（ ）", o:["悲愤激烈","清丽悠远、哀而不伤","消沉绝望","豪迈奔放"], a:1},
+  {q:"“噫吁嚱”三字在开篇的主要作用是（ ）", o:["描绘山势突兀","模拟惊叹之声，奠定全诗情感基调","暗示行路艰难","引出神话传说"], a:1},
+  {q:"“蚕丛及鱼凫，开国何茫然”中“茫然”的意思是（ ）", o:["辽阔无边","模糊久远","惆怅失落","昏暗不明"], a:1},
+  {q:"“地崩山摧壮士死”化用的神话原型是（ ）", o:["共工触山","女娲补天","五丁开山","夸父逐日"], a:2},
+  {q:"诗中“六龙回日”之“六龙”指代（ ）", o:["六种龙形云气","太阳神车的六龙","六个部落图腾","六条河流"], a:1},
+  {q:"诗人三次重复“蜀道之难，难于上青天”，在章法上属于（ ）", o:["顶真","回环","重章叠句式的反复咏叹","对偶"], a:2},
+  {q:"“锦城虽云乐，不如早还家”表达了诗人怎样的情感？（ ）", o:["对蜀地繁华的向往","对家乡的思念","对蜀地险恶的畏惧","对功名利禄的否定"], a:2},
+  {q:"“噫吁嚱，危乎高哉！蜀道之难，难于上青天！”这开篇一句主要运用了哪种修辞手法？（ ）", o:["拟人","夸张","对偶","反问"], a:1},
+  {q:"“连峰去天不盈尺，枯松倒挂倚绝壁”主要表现了蜀道哪方面的特点？（ ）", o:["路途遥远","地势险峻","植被茂盛","人烟稀少"], a:1},
+  {q:"“丞相祠堂何处寻，锦官城外柏森森”中“锦官城”指（ ）", o:["长安","洛阳","成都","荆州"], a:2},
+  {q:"“三顾频烦天下计”所指的事件是（ ）", o:["徐庶推荐诸葛亮","刘备三顾茅庐","孙权三请诸葛亮","周瑜举荐诸葛亮"], a:1},
+  {q:"“两朝开济老臣心”中“两朝”指（ ）", o:["汉朝和唐朝","刘备、刘禅两代君主","东汉和蜀汉","曹魏和蜀汉"], a:1},
+  {q:"“丞相祠堂何处寻”中的“丞相”指（ ）", o:["刘备","诸葛亮","曹操","孙权"], a:1},
+  {q:"下列对“映阶碧草自春色，隔叶黄鹂空好音”理解正确的是（ ）", o:["单纯描写春天生机勃勃的景色","以乐景写哀，春色虽好而无人欣赏，衬托祠堂寂寥","表达诗人对黄鹂鸣叫的厌烦","说明武侯祠游人如织"], a:1},
+  {q:"“出师未捷身先死，长使英雄泪满襟”表达的情感主要是（ ）", o:["对刘备未能统一的遗憾","对诸葛亮壮志未酬的崇敬与叹惋","对孙权用人不当的批评","对自身漂泊生活的哀伤"], a:1},
+  {q:"《蜀相》中高度概括、评价诸葛亮一生功业的两句是（ ）", o:["丞相祠堂何处寻，锦官城外柏森森","映阶碧草自春色，隔叶黄鹂空好音","三顾频烦天下计，两朝开济老臣心","出师未捷身先死，长使英雄泪满襟"], a:2},
+  {q:"下列对《蜀相》赏析不正确的一项是（ ）", o:["首联以设问开篇，点明祠堂所在，气氛庄严肃穆","颔联写景，以“自”“空”二字透露出冷落寂寞","颈联概括诸葛亮一生，用笔凝练","尾联中的“英雄”只指诸葛亮一人"], a:3},
+  {q:"计划主要是对未来行动作出（ ）。", o:["事后总结","预先安排","随机决定","结果评价"], a:1},
+  {q:"“本周读完一本书”更接近于（ ）。", o:["目标","措施","总结","评价"], a:0},
+  {q:"计划中的“步骤”主要说明（ ）。", o:["先做什么、后做什么","谁最聪明","结果好坏","天气变化"], a:0},
+  {q:"计划中安排时间，主要是为了（ ）。", o:["让事情更有秩序","增加麻烦","取消目标","代替行动"], a:0},
+  {q:"如果计划中写“每天背10个单词”，这属于（ ）。", o:["具体安排","事后总结","无关内容","结果评价"], a:0},
+  {q:"总结的写作一般使用的人称是（ ）", o:["第一人称","第二人称","第三人称","任一人称均可"], a:0},
+  {q:"总结与计划在写作内容上的区别是（ ）", o:["计划回答“做了什么”，总结回答“将要做什么”","计划回答“做什么、怎么做”，总结回答“已做了什么、做得怎么样”","两者回答的问题相同","总结不需要回答“做得怎么样”"], a:1},
+  {q:"下列不属于总结常见内容要素的是（ ）", o:["基本情况回顾","成绩与做法","未来工作设想与安排","存在问题与教训"], a:2},
+  {q:"写总结时，处理“点”与“面”的关系，正确做法是（ ）", o:["只写“点”上的典型事例","只写“面”上的统计数据","点面结合，既有全面概括又有典型事例","点面完全分开，互不关联"], a:2},
+  {q:"李清照《凤凰台上忆吹箫》主要抒发的情感是（ ）", o:["离别相思、闺中孤寂之愁","国破家亡的亡国之痛","怀才不遇的愤懑","羁旅漂泊的乡愁"], a:0},
+  {q:"“千万遍《阳关》”中的“阳关”在词中泛指（ ）", o:["边关地名","送别之歌","友人书信","军中乐曲"], a:1},
+  {q:"《凤凰台上忆吹箫》这首词中被称为“词眼”的一个字是（ ）", o:["愁","瘦","慵","痴"], a:1},
+  {q:"《凤凰台上忆吹箫》这首词作的文体是（ ）", o:["七言绝句","律诗","婉约词","豪放词"], a:2},
+  {q:"下列不属于李清照诗词名句的是：（ ）", o:["莫道不消魂，帘卷西风，人比黄花瘦。","生当作人杰，死亦为鬼雄。","寻寻觅觅，冷冷清清，凄凄惨惨戚戚。","问君能有几多愁？恰似一江春水向东流。"], a:3},
+  {q:"孔子的名和字分别是（ ）", o:["名丘，字仲尼","名孔，字子思","名丘，字子路","名仲尼，字丘"], a:0},
+  {q:"本课所选《论语》十则，主要出自哪三篇？（ ）", o:["《学而》《为政》《里仁》","《学而》《八佾》《里仁》","《为政》《颜渊》《子路》","《里仁》《述而》《先进》"], a:0},
+  {q:"“孝弟也者，其为仁之本与”中“弟”的读音和意思是（ ）", o:["dì，弟弟","tì，通“悌”，敬爱兄长","dì，次第","tì，顺从弟弟"], a:1},
+  {q:"“其为人也孝弟，而好犯上者，鲜矣”中“鲜”的意思是（ ）", o:["新鲜","鲜艳","少","鲜明"], a:2},
+  {q:"“其为仁之本与”中“与”的读音和用法是（ ）", o:["yǔ，给予","yù，参与","yú，句末语气词，同“欤”","yú，介词"], a:2},
+  {q:"“贤贤易色”中“易”的意思是（ ）", o:["容易","轻视","交换","改变"], a:1},
+  {q:"孟懿子问孝，孔子答“无违”。结合樊迟御后的解释，“无违”是指（ ）", o:["完全不顶撞父母","不违背礼：生事之以礼，死葬之以礼，祭之以礼","听从父母的一切命令","不违背子女自己的意愿"], a:1},
+  {q:"子夏问孝，孔子说“色难”。下列解释正确的是（ ）", o:["父母脸色难看","颜色搭配困难","对父母保持和悦的态度最难","脸色容易变化"], a:2},
+  {q:"《谏逐客书》的中心论点句是（ ）", o:["太山不让土壤，故能成其大","此四君者，皆以客之功","所重者在乎色、乐、珠玉","臣闻吏议逐客，窃以为过矣"], a:3},
+  {q:"《谏逐客书》列举缪公、孝公、惠王、昭王四位君主任用客卿，是为了证明（ ）", o:["秦国君主都十分残暴","客卿对秦国有功，逐客之议有误","秦国历史非常悠久","客卿不如本地人可靠"], a:1},
+  {q:"《谏逐客书》写昆山之玉、随和之宝、郑卫之女、异国音乐等，主要作用是（ ）", o:["劝秦王贪图享乐","以秦王喜爱异国之物反衬其轻视异国人才，指出重物轻人的标准矛盾","炫耀秦国财富","说明珍宝比人才更重要"], a:1},
+  {q:"“太山不让土壤，故能成其大；河海不择细流，故能就其深”论证的是（ ）", o:["人才必须来自外国","泰山和河海自然景观壮观","王者应包容人才与经验，不能排斥客卿和细流","土地和水流比人才重要"], a:2},
+  {q:"“藉寇兵而赍盗粮”比喻的是（ ）", o:["资助敌国、增强对手实力","秦国兵器和粮食充足","强盗被秦国打败","客卿携带兵器粮食入秦"], a:0},
+  {q:"《谏逐客书》的论证顺序是（ ）", o:["归纳→立论→类比→史实","类比→归纳→立论→史实","史实→类比→立论→归纳","立论→史实→类比→归纳"], a:3}
+];
+
+/* blanks: 每个空一个“可接受答案数组”，多空题按空拆分 */
+const fillData = [
+  {q:"《采葛》：彼采葛兮，一日不见，____！", blanks:[["如三月兮"]]},
+  {q:"《采葛》：彼采萧兮，一日不见，____！", blanks:[["如三秋兮"]]},
+  {q:"《采葛》：彼采艾兮，一日不见，____！", blanks:[["如三岁兮"]]},
+  {q:"《褰裳》：子惠思我，____。子不我思，岂无他人？", blanks:[["褰裳涉溱"]]},
+  {q:"《褰裳》：子惠思我，褰裳涉洧。子不我思，____。", blanks:[["岂无他士"]]},
+  {q:"《褰裳》结尾两句反复感叹：____！", blanks:[["狂童之狂也且"]]},
+  {q:"《东山》开篇：我徂东山，____。", blanks:[["慆慆不归","滔滔不归"]]},
+  {q:"《东山》：我来自东，____。", blanks:[["零雨其濛","零雨其蒙"]]},
+  {q:"《诗经》三大表现手法是：赋、比、____。", blanks:[["兴"]]},
+  {q:"《诗经》收录诗歌的体裁分为风、雅、____。", blanks:[["颂"]]},
+  {q:"春江潮水连海平，____。", blanks:[["海上明月共潮生"]]},
+  {q:"滟滟随波千万里，____！", blanks:[["何处春江无月明"]]},
+  {q:"江流宛转绕芳甸，____。", blanks:[["月照花林皆似霰"]]},
+  {q:"空里流霜不觉飞，____。", blanks:[["汀上白沙看不见"]]},
+  {q:"江天一色无纤尘，____。", blanks:[["皎皎空中孤月轮"]]},
+  {q:"江畔何人初见月？____？", blanks:[["江月何年初照人"]]},
+  {q:"人生代代无穷已，____。", blanks:[["江月年年望相似","江月年年只相似"]]},
+  {q:"不知江月待何人，____。", blanks:[["但见长江送流水"]]},
+  {q:"谁家今夜扁舟子？____。", blanks:[["何处相思明月楼"]]},
+  {q:"不知乘月几人归，____。", blanks:[["落月摇情满江树"]]},
+  {q:"《蜀道难》中感情强烈且反复出现的咏叹句是“____，____”。", blanks:[["蜀道之难"],["难于上青天"]]},
+  {q:"写秦国开发蜀地时五丁开山神话的句子是“____，____”。", blanks:[["地崩山摧壮士死"],["然后天梯石栈相钩连"]]},
+  {q:"____可能是李白于天宝年间身在长安时为送友人王炎入蜀而写的，目的是规劝王炎不要羁留蜀地，早日回归长安，避免遭遇不测。", blanks:[["蜀道难"]]},
+  {q:"杜甫评价____的诗是“笔落惊风雨，诗成泣鬼神”，是屈原之后我国最为杰出的浪漫主义诗人。", blanks:[["李白"]]},
+  {q:"____有“诗仙”之称，具有异乎寻常的艺术天才和磅礴雄伟的艺术力量。", blanks:[["李白"]]},
+  {q:"“黄鹤之飞尚不得过，____”。", blanks:[["猿猱欲度愁攀援"]]},
+  {q:"“连峰去天不盈尺，枯松倒挂倚绝壁”描绘了蜀道____、____的景象。", blanks:[["高"],["险"]]},
+  {q:"《蜀相》中以幽静春景衬托庄严肃穆气氛的句子是“____”。", blanks:[["映阶碧草自春色，隔叶黄鹂空好音"]]},
+  {q:"杜甫《蜀相》中高度概括、评价诸葛亮一生伟大功业的句子是“____，____”。", blanks:[["三顾频烦天下计"],["两朝开济老臣心"]]},
+  {q:"《蜀相》中将对诸葛亮的崇敬、仰慕和叹惋与自己壮志难酬相熔铸的千古名句是“____，____”。", blanks:[["出师未捷身先死"],["长使英雄泪满襟"]]},
+  {q:"《蜀相》中“____，____？”以设问点明武侯祠所在，并以柏树森森渲染庄重气氛。", blanks:[["丞相祠堂何处寻"],["锦官城外柏森森"]]},
+  {q:"“两朝开济老臣心”中“开济”的意思是____。", blanks:[["开创并匡济","开创基业，匡济危时","开创匡济"]]},
+  {q:"生怕离怀别苦，多少事、____。", blanks:[["欲说还休"]]},
+  {q:"“新来瘦，非干病酒，____。”是《凤凰台上忆吹箫》这首词中含蓄写“瘦”的名句。", blanks:[["不是悲秋"]]},
+  {q:"李清照诗《夏日绝句》中“生当作人杰，死亦为鬼雄”歌咏的人物是____。", blanks:[["项羽"]]},
+  {q:"《论语》在体例上属于____体，今本共二十篇。", blanks:[["语录"]]},
+  {q:"与《大学》《中庸》《孟子》合称“四书”的是《____》。", blanks:[["论语"]]},
+  {q:"其为人也孝弟，而好犯上者，____矣；不好犯上，而好作乱者，____。", blanks:[["鲜矣"],["未之有也"]]},
+  {q:"弟子入则孝，出则____，谨而信，泛爱众，而亲仁。", blanks:[["弟","悌"]]},
+  {q:"事父母，能____其力；事君，能____其身。", blanks:[["竭"],["致"]]},
+  {q:"生，事之以礼；死，____之以礼，____之以礼。", blanks:[["葬"],["祭"]]},
+  {q:"父母唯其____之忧。", blanks:[["疾"]]},
+  {q:"父母在，不远游，____。", blanks:[["游必有方"]]},
+  {q:"《史记》是我国第一部____体通史，共____篇。", blanks:[["纪传"],["130"]]},
+  {q:"《史记》体例分为本纪、表、书、____、____。", blanks:[["世家"],["列传"]]},
+  {q:"臣闻吏议逐客，____。", blanks:[["窃以为过矣"]]},
+  {q:"太山不让____，故能成其大；河海不择____，故能就其深。", blanks:[["土壤"],["细流"]]},
+  {q:"弃黔首以资____，却宾客以业____。", blanks:[["敌国"],["诸侯"]]},
+  {q:"“让”的意思是____；“择”的意思是排斥、舍弃。", blanks:[["拒绝舍弃","拒绝","辞让","推辞"]]}
+];
+
+/* ==================== 工具函数 ==================== */
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function norm(s) {
+  return String(s == null ? '' : s)
+    .replace(/[\s\u3000]/g, '')
+    .replace(/[，。、！？；：""''“”‘’（）()《》〈〉【】·.,!?;:"'`~～\-—－…\/\\]/g, '')
+    .toLowerCase();
+}
+
+/* ==================== 渲染 ==================== */
+const mcqBox = document.getElementById('mcqBox');
+const fillBox = document.getElementById('fillBox');
+
+mcqData.forEach((item, i) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.type = 'mcq';
+  card.dataset.idx = i;
+  card.innerHTML = `
+    <div class="qhead">
+      <span class="qnum">${i + 1}</span>
+      <span class="qtext">${esc(item.q)}</span>
+    </div>
+    <div class="options">
+      ${item.o.map((opt, j) => `
+        <label class="opt">
+          <input type="radio" name="m${i}" value="${j}">
+          <span>${LETTERS[j]}. ${esc(opt)}</span>
+        </label>`).join('')}
+    </div>
+    <div class="feedback"></div>
+  `;
+  mcqBox.appendChild(card);
+});
+
+fillData.forEach((item, i) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.type = 'fill';
+  card.dataset.idx = i;
+  const n = item.blanks.length;
+  let inputsHtml;
+  if (n === 1) {
+    inputsHtml = `<input class="fill-input" id="f${i}_0" type="text" placeholder="在此填写答案…" autocomplete="off">`;
+  } else {
+    inputsHtml = item.blanks.map((_, j) => `
+      <div class="fill-row">
+        <span class="blank-label">第${j + 1}空</span>
+        <input class="fill-input" id="f${i}_${j}" type="text" placeholder="填写第${j + 1}空…" autocomplete="off">
+      </div>`).join('');
+  }
+  card.innerHTML = `
+    <div class="qhead">
+      <span class="qnum">${i + 1}</span>
+      <span class="qtext">${esc(item.q)}</span>
+    </div>
+    <div class="fill-wrap">${inputsHtml}</div>
+    <div class="feedback"></div>
+  `;
+  fillBox.appendChild(card);
+});
+
+/* ==================== 进度 ==================== */
+const totalQ = mcqData.length + fillData.length;
+function updateProgress() {
+  let n = 0;
+  mcqData.forEach((_, i) => {
+    if (document.querySelector(`input[name="m${i}"]:checked`)) n++;
+  });
+  fillData.forEach((item, i) => {
+    const allFilled = item.blanks.every((_, j) => {
+      const el = document.getElementById(`f${i}_${j}`);
+      return el && el.value.trim();
+    });
+    if (allFilled) n++;
+  });
+  document.getElementById('progress').innerHTML = `已作答 <b>${n}</b> / ${totalQ}`;
+}
+document.addEventListener('change', updateProgress);
+document.addEventListener('input', updateProgress);
+
+/* ==================== 提交评分 ==================== */
+const submitBtn = document.getElementById('submitBtn');
+const resetBtn = document.getElementById('resetBtn');
+const resultPanel = document.getElementById('resultPanel');
+
+submitBtn.addEventListener('click', () => {
+  let score = 0, correctCount = 0;
+  const maxScore = mcqData.length * 1 + fillData.length * 2;
+  const wrongs = [];
+
+  /* --- 选择题 --- */
+  mcqData.forEach((item, i) => {
+    const card = document.querySelector(`.card[data-type="mcq"][data-idx="${i}"]`);
+    const fb = card.querySelector('.feedback');
+    const sel = document.querySelector(`input[name="m${i}"]:checked`);
+    card.classList.remove('correct', 'incorrect');
+
+    if (sel && Number(sel.value) === item.a) {
+      score += 1; correctCount++;
+      card.classList.add('correct');
+      fb.className = 'feedback show ok';
+      fb.innerHTML = '✔ 回答正确';
+    } else {
+      card.classList.add('incorrect');
+      fb.className = 'feedback show no';
+      const picked = sel ? LETTERS[Number(sel.value)] : '未作答';
+      fb.innerHTML = `✘ 回答错误（你选了 ${picked}）　正确答案：<b>${LETTERS[item.a]}. ${esc(item.o[item.a])}</b>`;
+      wrongs.push({ type: '选择题', no: i + 1, right: `${LETTERS[item.a]}. ${item.o[item.a]}` });
+    }
+  });
+
+  /* --- 填空题 --- */
+  fillData.forEach((item, i) => {
+    const card = document.querySelector(`.card[data-type="fill"][data-idx="${i}"]`);
+    const fb = card.querySelector('.feedback');
+    card.classList.remove('correct', 'incorrect');
+
+    const blanks = item.blanks;
+    let allOk = true;
+    const details = [];
+
+    blanks.forEach((ansArr, j) => {
+      const input = document.getElementById(`f${i}_${j}`);
+      const val = input ? input.value : '';
+      const ok = norm(val) !== '' && ansArr.some(ans => norm(ans) === norm(val));
+      if (!ok) allOk = false;
+      details.push({ j, ok, val: val.trim(), ans: ansArr[0] });
+    });
+
+    if (allOk) {
+      score += 2; correctCount++;
+      card.classList.add('correct');
+      fb.className = 'feedback show ok';
+      fb.innerHTML = '✔ 回答正确';
+    } else {
+      card.classList.add('incorrect');
+      fb.className = 'feedback show no';
+
+      let msg;
+      if (blanks.length > 1) {
+        msg = '✘ 回答错误<br>' + details.map(d =>
+          `第${d.j + 1}空：${d.ok ? '✔ 正确' : `你填“${esc(d.val || '未作答')}”，正确答案：<b>${esc(d.ans)}</b>`}`
+        ).join('<br>');
+      } else {
+        const d = details[0];
+        msg = `✘ 回答错误（${d.val ? `你填“${esc(d.val)}”` : '未作答'}）　正确答案：<b>${esc(d.ans)}</b>`;
+      }
+      fb.innerHTML = msg;
+
+      const rightStr = blanks.map(b => b[0]).join('，');
+      wrongs.push({ type: '填空题', no: i + 1, right: rightStr });
+    }
+  });
+
+  /* --- 结果面板 --- */
+  const rate = (score / maxScore * 100).toFixed(1);
+  resultPanel.classList.add('show');
+  document.getElementById('bigScore').textContent = score + ' 分';
+  document.getElementById('subScore').textContent =
+    `满分 ${maxScore} 分　|　正确率 ${rate}%`;
+  document.getElementById('detailScore').innerHTML =
+    `<span>选择题 ${mcqData.length} 题 × 1 分</span><span>填空题 ${fillData.length} 题 × 2 分</span><span>答对 ${correctCount} / ${totalQ} 题</span>`;
+
+  const ws = document.getElementById('wrongSummary');
+  if (wrongs.length === 0) {
+    ws.innerHTML = '<div style="text-align:center;color:#16a34a;font-weight:700;">🎉 全部答对，太棒了！</div>';
+  } else {
+    ws.innerHTML = '<div style="font-weight:700;color:#dc2626;margin-bottom:6px;">错题回顾（' + wrongs.length + ' 题）</div>'
+      + wrongs.map(w => `<div>· ${w.type}第 ${w.no} 题　正确答案：<b>${esc(w.right)}</b></div>`).join('');
+  }
+
+  document.getElementById('scoreLine').innerHTML =
+    `得分 <b>${score}</b> / ${maxScore}　正确率 <b>${rate}%</b>`;
+  resultPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+/* ==================== 重置 ==================== */
+resetBtn.addEventListener('click', () => {
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+  document.querySelectorAll('.fill-input').forEach(i => i.value = '');
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.remove('correct', 'incorrect');
+    const fb = c.querySelector('.feedback');
+    fb.className = 'feedback';
+    fb.innerHTML = '';
+  });
+  resultPanel.classList.remove('show');
+  document.getElementById('scoreLine').innerHTML = '';
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+updateProgress();
+</script>
+
+</body>
+</html>
